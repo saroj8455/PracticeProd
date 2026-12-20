@@ -145,6 +145,7 @@ services:
         /etc/prometheus/prometheus.yml.tmpl > /prometheus/prometheus.yml &&
         exec /bin/prometheus --config.file=/prometheus/prometheus.yml
         --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=15d --web.enable-lifecycle
+        --web.enable-remote-write-receiver
     ports:
       - "${PROMETHEUS_PORT}:9090"
     volumes:
@@ -236,6 +237,24 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Load tests, not started by `up`:  docker compose run --rm k6 run smoke.js
+  # No depends_on on purpose: `run` must never restart a backend that is in profiling mode.
+  k6:
+    image: ${K6_IMAGE}
+    profiles: [tools]
+    environment:
+      TZ: ${TZ}
+      BASE_URL: http://backend:${APP_PORT}
+      # live results -> Prometheus -> Grafana dashboard "Load test (k6 + backend)"
+      K6_OUT: experimental-prometheus-rw
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: avg,p(50),p(95),p(99),max
+      K6_PROMETHEUS_RW_STALE_MARKERS: "true"
+    working_dir: /load-tests
+    volumes:
+      - ./load-tests:/load-tests:ro
+    command: ["run", "smoke.js"]
 
   grafana:
     <<: *common

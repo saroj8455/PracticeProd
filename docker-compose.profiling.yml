@@ -1,0 +1,22 @@
+# Profiling mode for the backend: JMX (VisualVM, JDK Mission Control, jconsole) + a full JDK in the container (jcmd, jstack, jmap).
+#   on :  docker compose -f docker-compose.yml -f docker-compose.profiling.yml up -d --build backend
+#   off:  docker compose up -d backend
+# Connect to localhost:${JMX_PORT}. JMX has no password here, so the port is published on 127.0.0.1 only.
+services:
+  backend:
+    build:
+      args:
+        JAVA_RUNTIME: jdk
+    image: ${COMPOSE_PROJECT_NAME}-backend:profiling
+    environment:
+      # rmi.port = same port and rmi hostname = localhost: without them the connection fails through Docker's port mapping
+      JAVA_TOOL_OPTIONS: >-
+        ${JAVA_TOOL_OPTIONS} -Duser.timezone=${TZ}
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.port=${JMX_PORT}
+        -Dcom.sun.management.jmxremote.rmi.port=${JMX_PORT}
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=localhost
+    ports:
+      - "127.0.0.1:${JMX_PORT}:${JMX_PORT}"

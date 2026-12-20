@@ -35,7 +35,7 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular 17** base project for practis
   `V1xxx__pNNN_<desc>.sql` on the problem branch only.
 - Errors: `ProblemDetail` through the global `@RestControllerAdvice`.
 - Time zone: **IST (`Asia/Kolkata`) everywhere** (`TZ` in `.env`: containers, Postgres, JVMs, Grafana). Store `Instant` / `timestamptz`.
-- Load tests: `load-tests/pNNN.js` (k6). Seed: `scripts/seed/seed.sql` (base tables only). A problem that needs extra data
+- Load tests: `load-tests/pNNN.js` (k6, reuse `load-tests/lib/common.js`). Seed: `scripts/seed/seed.sql` (base tables only). A problem that needs extra data
   adds its own `scripts/seed/pNNN.sql` on its branch; don't change the base seed shape (other problems' numbers depend on it).
 - Problem write-up: `docs/problems/pNNN.md` (template in `docs/05-problem-workflow.md`).
 
@@ -72,6 +72,8 @@ cd backend && ./mvnw test            # tests (Testcontainers; needs JAVA_HOME=JD
 curl localhost:8080/api/ping         # smoke check
 docker compose up -d --build frontend # rebuild the Angular app (Node 20 inside Docker)
 (cd scripts/e2e && npm install && npm test)   # UI smoke test, 59 checks: run before handing work back
+docker compose run --rm -e TEST_ID=p061-before k6 run smoke.js   # load test → Grafana "Load test" dashboard (docs/06)
+docker compose -f docker-compose.yml -f docker-compose.profiling.yml up -d --build backend   # profiling mode on (JMX 9010, jcmd); off: up -d backend
 docker compose run --rm seed         # DESTRUCTIVE: truncate + reseed (~40 s, 1M orders); needs backend started once (Flyway)
 docker compose run --rm -e SEED_ORDERS=100000 seed   # smaller run
 ```

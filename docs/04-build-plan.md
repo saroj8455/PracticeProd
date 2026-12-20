@@ -34,11 +34,12 @@ Build the base **once**, in phases. Each phase ends with a check you can see wor
 - Result (defaults): 1M orders, 2.5M items, 950k payments, 100k customers/users, 50k products, 500k audit rows, ~700 MB, **38 s**
 - **Done when:** `select count(*) from orders` ≈ `SEED_ORDERS`; the seed run takes under ~2 min.
 
-## Phase 4 · Load testing & profiling tools (next)
-- [ ] `load-tests/smoke.js` k6 script; run with `docker run --rm -i --network practiceprod_default grafana/k6 run - < load-tests/smoke.js`
-- [ ] (optional) k6 → Prometheus remote write so k6 results appear in Grafana
-- [ ] Note how to attach VisualVM/JMC to the container (JMX port, profile `jmx`)
-- **Done when:** a k6 smoke test runs and its latency shows in Grafana.
+## Phase 4 · Load testing & profiling tools ✅
+- [x] k6 as compose service `k6` (profile `tools`), `load-tests/smoke.js` + shared `lib/common.js`
+- [x] k6 → Prometheus remote write → Grafana dashboard "Load test (k6 + backend)" with a before/after table per `TEST_ID`
+- [x] Profiling mode `docker-compose.profiling.yml`: JMX on 127.0.0.1:9010 + JDK image (`jcmd`, JFR); how-to in `docs/06`
+- [x] `tomcat_threads_*` metrics switched on (the "busy threads" panels were empty)
+- **Done:** smoke test runs, its latency shows in Grafana, JMX client + JFR + thread dump verified
 
 ## Phase 5 · Frontend ✅ (done before Phase 4, user's choice)
 - [x] Read API for the UI: `GET /api/orders` (paged, `status` filter, allow-listed `sort`, size capped at 100),

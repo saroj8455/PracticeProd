@@ -14,6 +14,7 @@ The full stack (Angular app, Spring Boot API, Postgres, Redis, Kafka, monitoring
 cp .env.example .env      # then set passwords
 docker compose up -d                   # whole stack
 docker compose run --rm seed          # load 1M orders (~40 s)
+docker compose run --rm k6 run smoke.js  # load test, results in Grafana
 ```
 | URL | What |
 |---|---|

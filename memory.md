@@ -4,7 +4,7 @@
 > fix this file.
 
 ## Current state
-- **Phase 0** ✅ · **Phase 1** (git + Docker infra) ✅ · **Phase 2** (backend skeleton) ✅ pushed · **Phase 3** (seed + pgAdmin) ✅ pushed · **Phase 5** (frontend, done BEFORE Phase 4 at the user's request) ✅ built, verified, reviewed and pushed 2026-12-20
+- **Phase 0** ✅ · **Phase 1** (git + Docker infra) ✅ · **Phase 2** (backend skeleton) ✅ pushed · **Phase 3** (seed + pgAdmin) ✅ pushed · **Phase 5** (frontend, done BEFORE Phase 4 at the user's request) ✅ pushed · **Phase 4** (k6, Grafana load dashboard, profiling mode) ✅ pushed
 - Core stack runs: postgres, redis, kafka (KRaft), kafka-ui, prometheus, grafana: all healthy, all from `.env`
 - Timezone **IST (Asia/Kolkata)** verified in Postgres (`show timezone`), container `date`, Kafka JVM
 - Backend runs in compose (`backend` service, healthy): `/api/ping` returns IST time, readiness has db+redis UP, Prometheus target `backend` is UP, Grafana dashboard has data
@@ -16,7 +16,8 @@
 - Problems done: **0 / 200**
 
 ## Next step
-**Phase 4: load testing & profiling** (k6 smoke via Docker, optional k6 → Prometheus, JMX/VisualVM). Then Phase 6 (tag `base-v1`, start P001). Wait for "go".
+All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Optional first: tag `base-v1`
+(`git tag base-v1 && git push origin base-v1`).
 
 ## Decisions made (don't re-discuss)
 | Date | Decision |
@@ -49,6 +50,9 @@
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
+- Profiling mode: `jcmd` needs `-e JAVA_TOOL_OPTIONS=` on `docker compose exec`, or it inherits the JMX port and fails. The normal image is a JRE (no `jcmd`).
+- The `k6` service has no `depends_on` on purpose, so a run never recreates a backend that is in profiling mode.
+- Load-test numbers can double while the laptop is busy: 3 runs, use the middle one. Baseline for `smoke.js` with 20 users/30 s: p95 ≈ 2.3 s (Hikari pool 10/10, requests queue).
 - Git Bash rewrites `/opt/...` paths in `docker exec` commands: prefix them with `MSYS_NO_PATHCONV=1`.
 - `.env` can't be `source`d in bash (unquoted spaces in `JAVA_TOOL_OPTIONS`). Don't quote values either:
   Spring's `.env[.properties]` import would keep the quotes. Read values with `grep`, or use `docker compose config`.
@@ -76,6 +80,9 @@
 - (none)
 
 ## Session log
+- **2026-12-20**: Phase 4 built, reviewed and pushed: compose service `k6` (2.4.0) + `load-tests/`, remote write to Prometheus,
+  Grafana dashboard `k6-load.json`, `docker-compose.profiling.yml` (JMX + JDK image), Tomcat thread metrics on.
+  Verified: k6 totals = dashboard table, failing run exits 99, JMX client, JFR, thread dump, mode off closes the port, 11 backend tests, 59/59 e2e.
 - **2026-12-20**: UI fix (user request, pushed): clipped icons on the System page tool cards (`.mat-icon` no longer shrinks, global),
   Material tooltips where text is truncated (`shared/ellipsis-tooltip.directive.ts`) or extra info helps,
   slim dark sidebar scrollbar, readable selected menu item. Verified: 59/59 e2e, 16/16 unit tests.

@@ -49,6 +49,9 @@ spring:
       write-dates-as-timestamps: false
 
 server:
+  tomcat:
+    mbeanregistry:
+      enabled: true   # publishes tomcat_threads_* metrics (Grafana: busy threads)
   port: ${APP_PORT}
   shutdown: graceful
 

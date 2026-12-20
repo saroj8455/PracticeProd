@@ -25,6 +25,8 @@ only **reference** variables.
 | `APP_NAME`, `APP_PORT`, `MANAGEMENT_PORT` | backend | App name (logs/metrics tag), API port, Actuator port |
 | `SPRING_PROFILES_ACTIVE` | backend | `local` by default |
 | `JAVA_TOOL_OPTIONS`, `APP_MEMORY_LIMIT` | backend | JVM flags, container memory limit (small on purpose for memory problems) |
+| `JMX_PORT` | backend (profiling mode only) | JMX port, published on 127.0.0.1 (`docker-compose.profiling.yml`) |
+| `K6_IMAGE` | k6 | Load-test image. Per run: `TEST_ID`, `K6_VUS`, `K6_DURATION` via `-e` |
 | `LOG_LEVEL_APP` | backend | Log level for `com.practiceprod` |
 | `POSTGRES_*`, `DB_POOL_MAX_SIZE` | postgres, backend | DB image, host, port, name, credentials, Hikari pool size |
 | `REDIS_*` | redis, backend | Image, host, port, password, maxmemory |

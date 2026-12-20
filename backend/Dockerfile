@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+# Runtime image: jre = small default, jdk = profiling mode (jcmd, jstack), see docker-compose.profiling.yml
+ARG JAVA_RUNTIME=jre
+
 # ---------- build stage ----------
 FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /src
@@ -13,7 +16,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B package -DskipTests \
  && java -Djarmode=tools -jar target/app.jar extract --layers --launcher --destination /extracted
 
 # ---------- runtime stage ----------
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-${JAVA_RUNTIME}-alpine
 RUN apk add --no-cache tzdata \
  && addgroup -S app && adduser -S app -G app \
  && mkdir -p /dumps && chown app:app /dumps
