@@ -1,25 +1,23 @@
 import { Component, computed, input } from '@angular/core';
 import { OrderStatus } from '../core/api.models';
 
-/** Small coloured status badge. */
+/** Status pill with a coloured dot. Colours come from the .pp-status-* tokens in styles.scss. */
 @Component({
   selector: 'app-status-chip',
   standalone: true,
-  template: `<span class="status-chip" [class]="'status-chip status-' + status().toLowerCase()">{{ label() }}</span>`,
+  template: `<span class="chip" [class]="'chip pp-status-' + status().toLowerCase()"><i></i>{{ label() }}</span>`,
   styles: [`
-    .status-chip { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; white-space: nowrap; }
-    .status-new { background: #e3f2fd; color: #1565c0; }
-    .status-pending_payment { background: #fff8e1; color: #ef6c00; }
-    .status-paid { background: #e8f5e9; color: #2e7d32; }
-    .status-shipped { background: #ede7f6; color: #5e35b1; }
-    .status-delivered { background: #e0f2f1; color: #00695c; }
-    .status-cancelled { background: #ffebee; color: #c62828; }
-    .status-succeeded { background: #e8f5e9; color: #2e7d32; }
-    .status-failed, .status-refunded { background: #ffebee; color: #c62828; }
-    .status-initiated { background: #fff8e1; color: #ef6c00; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px;
+            font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--pp-status);
+            background: color-mix(in srgb, var(--pp-status) 10%, white);
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-status) 18%, white); }
+    i { width: 6px; height: 6px; border-radius: 50%; background: var(--pp-status); }
   `],
 })
 export class StatusChipComponent {
   readonly status = input.required<OrderStatus | string>();
-  readonly label = computed(() => this.status().replace('_', ' '));
+  readonly label = computed(() => {
+    const s = this.status().replace('_', ' ').toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  });
 }

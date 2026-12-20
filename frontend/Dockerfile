@@ -14,7 +14,8 @@ FROM nginx:1.27-alpine
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
 # writes assets/env.js from env vars at start-up (one image for every environment)
 COPY docker/40-env-js.sh /docker-entrypoint.d/40-env-js.sh
-RUN chmod +x /docker-entrypoint.d/40-env-js.sh
+# strip CRs: a Windows checkout must never break the entrypoint script
+RUN sed -i 's/\r$//' /docker-entrypoint.d/40-env-js.sh && chmod +x /docker-entrypoint.d/40-env-js.sh
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
 EXPOSE 80
 # 127.0.0.1, not localhost: busybox resolves localhost to ::1 and Nginx listens on IPv4 only

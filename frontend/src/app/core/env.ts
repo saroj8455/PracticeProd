@@ -3,9 +3,17 @@ export interface AppEnv {
   appName: string;
   apiBaseUrl: string;
   timezone: string;
+  /** host ports of the local tools, linked from the UI (0 = hide the link) */
+  grafanaPort: number;
+  prometheusPort: number;
+  kafkaUiPort: number;
+  pgadminPort: number;
 }
 
-const fallback: AppEnv = { appName: 'practiceprod', apiBaseUrl: '/api', timezone: 'Asia/Kolkata' };
+const fallback: AppEnv = {
+  appName: 'practiceprod', apiBaseUrl: '/api', timezone: 'Asia/Kolkata',
+  grafanaPort: 0, prometheusPort: 0, kafkaUiPort: 0, pgadminPort: 0,
+};
 
 export const APP_ENV: AppEnv = { ...fallback, ...((window as unknown as { __env?: Partial<AppEnv> }).__env ?? {}) };
 

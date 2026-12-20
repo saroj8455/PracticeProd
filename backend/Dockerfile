@@ -5,7 +5,7 @@ WORKDIR /src
 # 1) wrapper + pom first → dependency layer stays cached until pom.xml changes (P177)
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw
+RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B dependency:go-offline
 # 2) sources
 COPY src src

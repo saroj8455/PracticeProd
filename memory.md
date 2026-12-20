@@ -12,7 +12,7 @@
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
 - DB is seeded (defaults): 1M orders (skewed: customer 1 has 21,647), 2.5M order_items, 949,863 payments, 100k customers, 100,001 users (incl. admin@example.com), 50k products (1 KB description), 1,220 categories (3 levels), 500k audit_log; ~700 MB; seed takes 38 s
 - Frontend live at http://localhost:4200 (Angular 17.3 + Material 17.3 + Bootstrap 5.3 utilities), Nginx proxies `/api`. Read API: `/api/orders`, `/api/orders/{id}`, `/api/dashboard/stats`
-- Tests: backend 11 (Testcontainers), frontend 9 unit (Karma in Docker), `scripts/e2e` UI smoke 24/24 (desktop + phone)
+- Tests: backend 11 (Testcontainers), frontend 9 unit (Karma in Docker), `scripts/e2e` UI smoke 34/34 (desktop + phone)
 - Problems done: **0 / 200**
 
 ## Next step
@@ -60,6 +60,8 @@
 
 - pgAdmin 9 resolves `PassFile` **relative to the user's storage dir** (`/var/lib/pgadmin/storage/<email @→_>/`), not as an absolute path. Absolute path → "fe_sendauth: no password supplied".
 
+- Files written from Windows (Python text mode, some editors) get **CRLF**; a CRLF shell script fails in Alpine with "not found".
+  Write with `newline='\n'`; the frontend/backend Dockerfiles strip `\r` from their scripts as a safeguard.
 - Busybox `wget localhost` resolves to `::1`; Nginx listens on IPv4 only, so healthchecks must use `127.0.0.1`.
 - Headless Chrome `--window-size` can't go below ~500 px (screenshots get clipped). For phone checks use puppeteer viewport emulation (`scripts/e2e`).
 - Angular 17: an `as` alias is only allowed on the primary `@if`, not on `@else if`.
@@ -73,6 +75,11 @@
 - (none)
 
 ## Session log
+- **2026-12-20**: UI branding pass (before Phase 4, user request), **not committed yet, waiting for review**. Logo + favicon (svg/ico/png/manifest),
+  design system in `styles.scss`, dark sidebar with tool links (ports via env.js), sticky top bar (health pill, IST clock), new dashboard
+  (KPIs, donut, latest orders), chip filters + avatars on orders, progress tracker on detail, new System + 404 pages.
+  Fixed: CRLF in `40-env-js.sh` broke the container (all files converted to LF; Dockerfiles now strip CRs), Revenue KPI overflow (₹ Cr short form),
+  truncated sidebar labels. Verified: 34/34 e2e, 9/9 unit tests, screenshots desktop + phone.
 - **2026-12-20**: Phase 5 (frontend) built, reviewed and pushed. Read API + 7 tests; Angular 17 app; Nginx image; compose `frontend`.
   Bugs found and fixed while verifying: toolbar shrinking on long pages, phone table cutting off Total, frontend healthcheck (IPv6 localhost).
   Verified: cold restart all healthy, 24/24 e2e, backend recreate without frontend restart, 11 backend tests, 9 unit tests.

@@ -1,88 +1,129 @@
-<div class="d-flex align-items-center gap-2 mb-3">
-  <a mat-icon-button routerLink="/orders" aria-label="Back to orders"><mat-icon>arrow_back</mat-icon></a>
-  <h1 class="mat-headline-small m-0">Order #{{ id() }}</h1>
-  @if (order(); as o) { <app-status-chip class="ms-2" [status]="o.status" /> }
-</div>
-
-@if (loading()) { <mat-progress-bar mode="indeterminate" class="mb-3" /> }
+<a routerLink="/orders" class="back d-inline-flex align-items-center gap-1 mb-3 text-decoration-none">
+  <mat-icon>arrow_back</mat-icon> Back to orders
+</a>
 
 @if (error(); as message) {
-  <mat-card><mat-card-content class="d-flex align-items-center gap-2 py-3">
-    <mat-icon color="warn">error</mat-icon><span class="flex-grow-1">{{ message }}</span>
-    <a mat-button color="primary" routerLink="/orders">All orders</a>
+  <mat-card class="pp-card"><mat-card-content class="text-center py-5">
+    <span class="pp-icon-tile pp-tile-rose mb-3"><mat-icon>search_off</mat-icon></span>
+    <h1 class="pp-title mb-1">Order #{{ id() }}</h1>
+    <p class="text-muted-pp">{{ message }}</p>
+    <a mat-flat-button color="primary" routerLink="/orders">Browse orders</a>
+  </mat-card-content></mat-card>
+}
+
+@if (loading() && !order()) {
+  <mat-card class="pp-card mb-4"><mat-card-content class="p-4">
+    <span class="pp-skeleton w-25 mb-3"></span><span class="pp-skeleton sk-title mb-4"></span><span class="pp-skeleton w-75"></span>
   </mat-card-content></mat-card>
 }
 
 @if (order(); as o) {
-  <div class="detail-grid mb-3">
-    <mat-card>
-      <mat-card-header><mat-card-title>Summary</mat-card-title></mat-card-header>
-      <mat-card-content class="pt-2">
-        <dl class="kv m-0">
-          <dt>Total</dt><dd class="fw-semibold">{{ o.total | currency }}</dd>
-          <dt>Placed</dt><dd>{{ o.createdAt | date }} IST</dd>
-          <dt>Updated</dt><dd>{{ o.updatedAt | date }} IST</dd>
-          <dt>Items</dt><dd>{{ o.items.length }}</dd>
-        </dl>
-      </mat-card-content>
-    </mat-card>
-    <mat-card>
-      <mat-card-header><mat-card-title>Customer</mat-card-title></mat-card-header>
-      <mat-card-content class="pt-2">
-        <dl class="kv m-0">
-          <dt>Name</dt><dd>{{ o.customer.name }}</dd>
-          <dt>Email</dt><dd class="text-break">{{ o.customer.email }}</dd>
-          <dt>Phone</dt><dd>{{ o.customer.phone }}</dd>
-          <dt>City</dt><dd>{{ o.customer.city }}, {{ o.customer.state }}</dd>
-        </dl>
-      </mat-card-content>
-    </mat-card>
-  </div>
-
-  <mat-card class="mb-3 overflow-hidden">
-    <mat-card-header><mat-card-title>Items</mat-card-title></mat-card-header>
-    <div class="table-scroll">
-      <table mat-table [dataSource]="o.items" class="w-100">
-        <ng-container matColumnDef="product">
-          <th mat-header-cell *matHeaderCellDef>Product</th>
-          <td mat-cell *matCellDef="let i">
-            <div>{{ i.productName }}</div><div class="small sku">{{ i.sku }}</div>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="quantity">
-          <th mat-header-cell *matHeaderCellDef class="text-end">Qty</th>
-          <td mat-cell *matCellDef="let i" class="text-end">{{ i.quantity }}</td>
-        </ng-container>
-        <ng-container matColumnDef="unitPrice">
-          <th mat-header-cell *matHeaderCellDef class="text-end">Unit price</th>
-          <td mat-cell *matCellDef="let i" class="text-end text-nowrap">{{ i.unitPrice | currency }}</td>
-        </ng-container>
-        <ng-container matColumnDef="lineTotal">
-          <th mat-header-cell *matHeaderCellDef class="text-end">Line total</th>
-          <td mat-cell *matCellDef="let i" class="text-end text-nowrap">{{ i.lineTotal | currency }}</td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="itemColumns()"></tr>
-        <tr mat-row *matRowDef="let row; columns: itemColumns()"></tr>
-      </table>
-    </div>
-  </mat-card>
-
-  <mat-card>
-    <mat-card-header><mat-card-title>Payments</mat-card-title></mat-card-header>
-    <mat-card-content class="pt-2">
-      @for (p of o.payments; track p.id) {
-        <div class="d-flex flex-wrap align-items-center gap-3 py-2">
-          <mat-icon>payments</mat-icon>
-          <span class="fw-semibold">{{ p.method.replace('_', ' ') }}</span>
-          <app-status-chip [status]="p.status" />
-          <span>{{ p.amount | currency }}</span>
-          <span class="small sku">{{ p.paymentRef }}</span>
-          <span class="small sku ms-auto">{{ p.createdAt | date }}</span>
+  <!-- hero -->
+  <mat-card class="pp-card hero mb-4">
+    <mat-card-content class="p-4">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+        <div>
+          <div class="pp-eyebrow">Order</div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <h1 class="pp-title m-0 tabular">Order #{{ o.id }}</h1>
+            <app-status-chip [status]="o.status" />
+          </div>
+          <p class="pp-subtitle">Placed {{ o.createdAt | date:'dd MMM yyyy, HH:mm' }} IST · {{ units() }} item{{ units() === 1 ? '' : 's' }}</p>
         </div>
-        <mat-divider />
-      } @empty {
-        <p class="m-0 py-2 sku">No payment yet.</p>
+        <div class="text-md-end">
+          <div class="small text-muted-pp">Order total</div>
+          <div class="total tabular">{{ o.total | currency }}</div>
+        </div>
+      </div>
+
+      @if (o.status === 'CANCELLED') {
+        <div class="banner d-flex align-items-center gap-2 mt-4">
+          <mat-icon>block</mat-icon> This order was cancelled{{ o.payments.length ? '; payment ' + o.payments[0].status.toLowerCase() : '' }}.
+        </div>
+      } @else {
+        <ol class="steps mt-4" aria-label="Order progress">
+          @for (s of steps(); track s.label) {
+            <li [class]="s.state">
+              <span class="node"><mat-icon>{{ s.state === 'done' ? 'check' : s.icon }}</mat-icon></span>
+              <span class="lbl">{{ s.label }}</span>
+            </li>
+          }
+        </ol>
       }
     </mat-card-content>
   </mat-card>
+
+  <div class="layout">
+    <!-- items -->
+    <mat-card class="pp-card overflow-hidden">
+      <div class="px-4 pt-4 pb-2"><h2 class="pp-card-title">Items</h2><p class="pp-card-sub">{{ o.items.length }} line{{ o.items.length === 1 ? '' : 's' }}</p></div>
+      <div class="pp-table-scroll">
+        <table mat-table [dataSource]="o.items" class="w-100 pp-table">
+          <ng-container matColumnDef="product">
+            <th mat-header-cell *matHeaderCellDef>Product</th>
+            <td mat-cell *matCellDef="let i">
+              <div class="d-flex align-items-center gap-3 py-2">
+                <span class="pp-icon-tile pp-tile-sky d-none d-sm-inline-flex"><mat-icon>inventory_2</mat-icon></span>
+                <div><div class="fw-medium">{{ i.productName }}</div><div class="small text-muted-pp">{{ i.sku }}</div></div>
+              </div>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="fw-semibold">Total</td>
+          </ng-container>
+          <ng-container matColumnDef="quantity">
+            <th mat-header-cell *matHeaderCellDef class="text-end">Qty</th>
+            <td mat-cell *matCellDef="let i" class="text-end tabular">× {{ i.quantity }}</td>
+            <td mat-footer-cell *matFooterCellDef class="text-end tabular">{{ units() }}</td>
+          </ng-container>
+          <ng-container matColumnDef="unitPrice">
+            <th mat-header-cell *matHeaderCellDef class="text-end">Unit price</th>
+            <td mat-cell *matCellDef="let i" class="text-end text-nowrap tabular">{{ i.unitPrice | currency }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+          <ng-container matColumnDef="lineTotal">
+            <th mat-header-cell *matHeaderCellDef class="text-end">Amount</th>
+            <td mat-cell *matCellDef="let i" class="text-end text-nowrap tabular fw-semibold">{{ i.lineTotal | currency }}</td>
+            <td mat-footer-cell *matFooterCellDef class="text-end text-nowrap tabular fw-bold">{{ o.total | currency }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="itemColumns()"></tr>
+          <tr mat-row *matRowDef="let row; columns: itemColumns()"></tr>
+          <tr mat-footer-row *matFooterRowDef="itemColumns()" class="foot"></tr>
+        </table>
+      </div>
+    </mat-card>
+
+    <div class="side d-flex flex-column gap-4">
+      <!-- customer -->
+      <mat-card class="pp-card"><mat-card-content class="p-4">
+        <h2 class="pp-card-title mb-3">Customer</h2>
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <app-avatar [name]="o.customer.name" [size]="48" />
+          <div class="min-w-0"><div class="fw-semibold">{{ o.customer.name }}</div><div class="small text-muted-pp">Customer #{{ o.customer.id }}</div></div>
+        </div>
+        <dl class="kv m-0">
+          <dt><mat-icon>mail</mat-icon></dt><dd class="text-break"><a class="pp-link fw-normal" [href]="'mailto:' + o.customer.email">{{ o.customer.email }}</a></dd>
+          <dt><mat-icon>call</mat-icon></dt><dd class="tabular">{{ o.customer.phone }}</dd>
+          <dt><mat-icon>location_on</mat-icon></dt><dd>{{ o.customer.city }}, {{ o.customer.state }}</dd>
+        </dl>
+      </mat-card-content></mat-card>
+
+      <!-- payments -->
+      <mat-card class="pp-card"><mat-card-content class="p-4">
+        <h2 class="pp-card-title mb-3">Payment</h2>
+        @for (p of o.payments; track p.id) {
+          <div class="pay d-flex align-items-center gap-3">
+            <span class="pp-icon-tile pp-tile-mint"><mat-icon>{{ p.method === 'UPI' ? 'qr_code_2' : p.method === 'CARD' ? 'credit_card' : p.method === 'COD' ? 'payments' : 'account_balance' }}</mat-icon></span>
+            <div class="flex-grow-1 min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap"><span class="fw-semibold">{{ p.method.replace('_', ' ') | titlecase }}</span><app-status-chip [status]="p.status" /></div>
+              <div class="small text-muted-pp text-truncate" [matTooltip]="p.paymentRef">{{ p.createdAt | date:'dd MMM, HH:mm' }} IST · {{ p.paymentRef }}</div>
+            </div>
+            <div class="fw-semibold tabular text-nowrap">{{ p.amount | currency }}</div>
+          </div>
+        } @empty {
+          <div class="d-flex align-items-center gap-3 text-muted-pp">
+            <span class="pp-icon-tile pp-tile-amber"><mat-icon>hourglass_top</mat-icon></span> No payment yet
+          </div>
+        }
+      </mat-card-content></mat-card>
+    </div>
+  </div>
 }

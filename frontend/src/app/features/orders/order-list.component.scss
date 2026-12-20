@@ -1,7 +1,9 @@
-.status-filter { width: 220px; }
+.filters { overflow-x: auto; }
+.status-chips { flex-wrap: nowrap; }
+::ng-deep .status-chips .mdc-evolution-chip-set__chips { flex-wrap: nowrap; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pp-status); margin-right: 6px; }
 .progress-slot { height: 4px; }
-.table-scroll { overflow-x: auto; }
-.clickable { cursor: pointer; }
-.clickable:hover { background: rgba(0, 0, 0, .04); }
-.muted { color: rgba(0, 0, 0, .6); }
+.empty .pp-icon-tile { width: 48px; height: 48px; }
 .compact .mat-mdc-header-cell, .compact .mat-mdc-cell { padding: 0 8px; }
+.compact .mat-mdc-header-cell:first-child, .compact .mat-mdc-cell:first-child { padding-left: 16px; }
+.compact .mat-mdc-header-cell:last-child, .compact .mat-mdc-cell:last-child { padding-right: 16px; }

@@ -1,8 +1,24 @@
-.kpi-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.kpi-label { color: rgba(0, 0, 0, .6); }
-.kpi-value { font-size: 1.75rem; font-weight: 500; margin-top: 8px; }
-.status-row { color: inherit; border-radius: 4px; }
-.status-row:hover { background: rgba(0, 0, 0, .04); }
-.status-col { width: 140px; }
-.count-col { width: 90px; }
-.share-col { width: 60px; color: rgba(0, 0, 0, .6); }
+.kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.kpi .mat-mdc-card-content { padding: 20px; }
+.label { font-size: 13px; font-weight: 500; color: var(--pp-muted); }
+.value { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 6px; line-height: 1.15; }
+.foot { font-size: 12.5px; color: var(--pp-muted); }
+.up { color: #059669; font-weight: 600; }
+.sk-value { height: 26px; width: 70%; }
+.panels { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+@media (max-width: 991.98px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+.donut { width: 168px; height: 168px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.hole { width: 112px; height: 112px; border-radius: 50%; background: #fff; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px var(--pp-border); }
+.hole span { font-size: 18px; font-weight: 700; }
+.hole small { color: var(--pp-muted); font-size: 12px; }
+.sk-donut { width: 168px; height: 168px; border-radius: 50%; flex-shrink: 0; }
+.legend { min-width: 240px; }
+.status-row { color: var(--pp-text); padding: 7px 10px; border-radius: 10px; font-size: 14px; }
+.status-row:hover { background: #F6F7FB; }
+.swatch { width: 4px; height: 22px; border-radius: 4px; }
+.share { width: 52px; text-align: right; color: var(--pp-muted); font-size: 13px; }
+.recent { color: var(--pp-text); padding: 10px 8px; border-radius: 12px; }
+.recent:hover { background: #F6F7FB; }
+.min-w-0 { min-width: 0; }
+.sk-row { height: 38px; }

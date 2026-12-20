@@ -1,13 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSortModule, Sort } from '@angular/material/sort';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,6 +17,8 @@ import { ORDER_STATUSES, OrderQuery, OrderStatus, OrderSummary, PageResponse, So
 import { errorMessage } from '../../core/error.interceptor';
 import { StatusChipComponent } from '../../shared/status-chip.component';
 import { isHandsetSignal } from '../../core/layout';
+import { PageHeaderComponent } from '../../shared/page-header.component';
+import { AvatarComponent } from '../../shared/avatar.component';
 
 const SORT_FIELDS: SortField[] = ['id', 'createdAt', 'total', 'status'];
 const PAGE_SIZES = [10, 20, 50, 100];
@@ -30,9 +31,9 @@ const PAGE_SIZES = [10, 20, 50, 100];
 @Component({
   selector: 'app-order-list',
   standalone: true,
-  imports: [MatTableModule, MatPaginatorModule, MatSortModule, MatSelectModule, MatFormFieldModule,
+  imports: [MatTableModule, MatPaginatorModule, MatSortModule, MatChipsModule,
             MatProgressBarModule, MatCardModule, MatIconModule, MatButtonModule, RouterLink,
-            CurrencyPipe, DatePipe, DecimalPipe, StatusChipComponent],
+            CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe, StatusChipComponent, PageHeaderComponent, AvatarComponent],
   templateUrl: './order-list.component.html',
   styleUrl: './order-list.component.scss',
 })
@@ -50,7 +51,9 @@ export class OrderListComponent {
 
   readonly columns = computed(() => this.isHandset()
     ? ['id', 'status', 'total']            // phones: customer name is shown under the order number
-    : ['id', 'createdAt', 'customer', 'city', 'status', 'total']);
+    : ['id', 'createdAt', 'customer', 'status', 'total']);
+
+  readonly skeletonRows = Array.from({ length: 8 }, (_, i) => i);
 
   readonly query = toSignal(this.route.queryParamMap.pipe(map(toQuery)), { requireSync: true });
 
@@ -67,7 +70,7 @@ export class OrderListComponent {
     ),
     { initialValue: null as PageResponse<OrderSummary> | null });
 
-  onStatus(status: OrderStatus | null): void {
+  onStatus(status: OrderStatus | null | undefined): void {
     this.navigate({ status: status ?? null, page: 0 });
   }
 

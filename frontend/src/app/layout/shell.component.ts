@@ -1,42 +1,76 @@
-import { Component, inject, viewChild } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd, Router } from '@angular/router';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { filter } from 'rxjs';
+import { catchError, filter, map, of, startWith, switchMap, timer } from 'rxjs';
 import { isHandsetSignal } from '../core/layout';
+import { ApiService } from '../core/api.service';
+import { APP_ENV } from '../core/env';
+import { toolLinks } from '../core/tools';
+import { BrandLogoComponent } from '../shared/brand-logo.component';
 
 interface NavItem { path: string; label: string; icon: string; }
+type Health = { state: 'checking' } | { state: 'up'; ms: number } | { state: 'down' };
+
+const SECTION_LABELS: Record<string, string> = { dashboard: 'Overview', orders: 'Orders', system: 'System' };
 
 /**
- * Responsive app frame (Angular Material): on phones the sidenav is an overlay opened from the
- * menu button and closed after navigation; on tablets/desktops it is always visible.
+ * Responsive app frame: dark branded sidebar (always open on desktop, overlay on phones)
+ * and a top bar with breadcrumb, live API health, IST clock and environment badge.
  */
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatSidenavModule,
-            MatListModule, MatIconModule, MatButtonModule, MatTooltipModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatListModule, MatIconModule,
+            MatButtonModule, MatTooltipModule, DatePipe, BrandLogoComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
 export class ShellComponent {
   private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
   private readonly sidenav = viewChild.required<MatSidenav>('sidenav');
 
-  readonly nav: NavItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+  readonly isHandset = isHandsetSignal();
+  readonly tools = toolLinks();
+  readonly timezone = APP_ENV.timezone;
+
+  readonly workspace: NavItem[] = [
+    { path: '/dashboard', label: 'Overview', icon: 'space_dashboard' },
     { path: '/orders', label: 'Orders', icon: 'receipt_long' },
-    { path: '/system', label: 'System', icon: 'monitor_heart' },
+  ];
+  readonly platform: NavItem[] = [
+    { path: '/system', label: 'System status', icon: 'monitor_heart' },
   ];
 
-  readonly isHandset = isHandsetSignal();
+  /** current top-level section, for the breadcrumb */
+  private readonly url = toSignal(this.router.events.pipe(
+    filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+    map(e => e.urlAfterRedirects), startWith(this.router.url)), { initialValue: '/' });
+  readonly section = computed(() => SECTION_LABELS[this.url().split(/[/?#]/)[1]] ?? 'Not found');
+  readonly detail = computed(() => this.url().match(/^\/orders\/(\d+)/)?.[1] ?? null);
+
+  /** API health, polled every 30 s without popping error snackbars */
+  readonly health = toSignal(timer(0, 30_000).pipe(
+    switchMap(() => {
+      const started = performance.now();
+      return this.api.ping(true).pipe(
+        map((): Health => ({ state: 'up', ms: Math.round(performance.now() - started) })),
+        catchError(() => of<Health>({ state: 'down' })));
+    })), { initialValue: { state: 'checking' } as Health });
+
+  /** clock in the configured zone (DatePipe default timezone = TZ) */
+  readonly now = signal(new Date());
 
   constructor() {
-    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
+    const destroyRef = inject(DestroyRef);
+    timer(0, 15_000).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.now.set(new Date()));
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef)).subscribe(() => {
       if (this.isHandset()) this.sidenav().close();
     });
   }

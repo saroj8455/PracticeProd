@@ -4,5 +4,9 @@
 window.__env = {
   appName: 'practiceprod-api',
   apiBaseUrl: '/api',
-  timezone: 'Asia/Kolkata'
+  timezone: 'Asia/Kolkata',
+  grafanaPort: 3000,
+  prometheusPort: 9090,
+  kafkaUiPort: 8090,
+  pgadminPort: 5050
 };

@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_ENV } from './env';
+import { SILENT_ERRORS } from './error.interceptor';
 import { DashboardStats, OrderDetail, OrderQuery, OrderSummary, PageResponse, Ping } from './api.models';
 
 @Injectable({ providedIn: 'root' })
@@ -9,8 +10,9 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = APP_ENV.apiBaseUrl.replace(/\/$/, '');
 
-  ping(): Observable<Ping> {
-    return this.http.get<Ping>(`${this.base}/ping`);
+  /** silent = background check: failures don't show a snackbar */
+  ping(silent = false): Observable<Ping> {
+    return this.http.get<Ping>(`${this.base}/ping`, { context: new HttpContext().set(SILENT_ERRORS, silent) });
   }
 
   dashboardStats(): Observable<DashboardStats> {

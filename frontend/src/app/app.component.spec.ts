@@ -15,6 +15,8 @@ describe('AppComponent', () => {
   it('should create the app shell', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('mat-toolbar')).toBeTruthy();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('header.topbar')).toBeTruthy();
+    expect(el.querySelector('app-brand-logo')).toBeTruthy();
   });
 });

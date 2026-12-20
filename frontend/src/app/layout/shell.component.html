@@ -1,36 +1,92 @@
 <mat-sidenav-container class="h-100">
-  <mat-sidenav #sidenav class="app-sidenav"
+  <mat-sidenav #sidenav class="sidebar"
                [mode]="isHandset() ? 'over' : 'side'"
                [opened]="!isHandset()"
                [attr.role]="isHandset() ? 'dialog' : 'navigation'">
-    <div class="d-flex align-items-center gap-2 px-3 py-3 brand">
-      <mat-icon>bug_report</mat-icon>
-      <span class="fw-semibold">PracticeProd</span>
+    <div class="d-flex flex-column h-100">
+      <a routerLink="/dashboard" class="d-block px-4 pt-4 pb-3 text-decoration-none" aria-label="PracticeProd home">
+        <app-brand-logo [inverse]="true" />
+      </a>
+
+      <nav class="flex-grow-1 overflow-auto px-3 pb-3">
+        <div class="nav-label">Workspace</div>
+        <mat-nav-list>
+          @for (item of workspace; track item.path) {
+            <a mat-list-item class="nav-item" [routerLink]="item.path" routerLinkActive="active"
+               #rla="routerLinkActive" [activated]="rla.isActive">
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.label }}</span>
+            </a>
+          }
+        </mat-nav-list>
+
+        <div class="nav-label">Platform</div>
+        <mat-nav-list>
+          @for (item of platform; track item.path) {
+            <a mat-list-item class="nav-item" [routerLink]="item.path" routerLinkActive="active"
+               #rla="routerLinkActive" [activated]="rla.isActive">
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.label }}</span>
+            </a>
+          }
+          @for (tool of tools; track tool.label) {
+            <a mat-list-item class="nav-item" [href]="tool.url" target="_blank" rel="noopener">
+              <mat-icon matListItemIcon>{{ tool.icon }}</mat-icon>
+              <span matListItemTitle class="d-flex align-items-center gap-2">{{ tool.label }}<mat-icon class="ext">north_east</mat-icon></span>
+            </a>
+          }
+        </mat-nav-list>
+      </nav>
+
+      <div class="stack m-3 p-3">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="dot" [class.up]="health().state === 'up'" [class.down]="health().state === 'down'"></span>
+          <span class="fw-semibold small text-white">Local environment</span>
+        </div>
+        <div class="small">Java 21 · Spring Boot 3.5 · Angular 17</div>
+      </div>
     </div>
-    <mat-nav-list>
-      @for (item of nav; track item.path) {
-        <a mat-list-item [routerLink]="item.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive">
-          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-          <span matListItemTitle>{{ item.label }}</span>
-        </a>
-      }
-    </mat-nav-list>
   </mat-sidenav>
 
   <mat-sidenav-content class="d-flex flex-column">
-    <mat-toolbar color="primary" class="app-toolbar flex-shrink-0">
+    <header class="topbar flex-shrink-0 d-flex align-items-center gap-2 px-3 px-md-4">
       @if (isHandset()) {
-        <button mat-icon-button aria-label="Open menu" (click)="sidenav.toggle()">
-          <mat-icon>menu</mat-icon>
-        </button>
+        <button mat-icon-button aria-label="Open menu" (click)="sidenav.toggle()"><mat-icon>menu</mat-icon></button>
+        <app-brand-logo [size]="28" [tagline]="false" />
+      } @else {
+        <nav class="crumbs d-flex align-items-center gap-1" aria-label="Breadcrumb">
+          <span>Workspace</span>
+          <mat-icon class="sep">chevron_right</mat-icon>
+          @if (detail(); as id) {
+            <a routerLink="/orders" class="text-decoration-none">Orders</a>
+            <mat-icon class="sep">chevron_right</mat-icon>
+            <span class="current">#{{ id }}</span>
+          } @else {
+            <span class="current">{{ section() }}</span>
+          }
+        </nav>
       }
-      <span>200 Prod &amp; Dev Problems</span>
       <span class="flex-grow-1"></span>
-      <span class="small opacity-75 d-none d-sm-inline">Java 21 · Spring Boot 3 · Angular 17</span>
-    </mat-toolbar>
 
-    <main class="flex-grow-1 p-3 p-md-4">
-      <router-outlet />
+      <span class="pill d-none d-sm-inline-flex" [class.ok]="health().state === 'up'" [class.bad]="health().state === 'down'"
+            matTooltip="Backend /api/ping, checked every 30 s">
+        <span class="dot" [class.up]="health().state === 'up'" [class.down]="health().state === 'down'"></span>
+        @switch (health().state) {
+          @case ('up') { API online }
+          @case ('down') { API offline }
+          @default { Checking… }
+        }
+      </span>
+      <span class="pill d-none d-md-inline-flex" [matTooltip]="timezone">
+        <mat-icon>schedule</mat-icon>{{ now() | date:'HH:mm' }} IST
+      </span>
+      <span class="env-badge">LOCAL</span>
+    </header>
+
+    <main class="content flex-grow-1">
+      <div class="page">
+        <router-outlet />
+      </div>
     </main>
   </mat-sidenav-content>
 </mat-sidenav-container>

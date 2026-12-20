@@ -1,54 +1,60 @@
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-  <h1 class="mat-headline-small m-0">Orders</h1>
-  <mat-form-field class="status-filter">
-    <mat-label>Status</mat-label>
-    <mat-select [value]="query().status" (selectionChange)="onStatus($event.value)">
-      <mat-option [value]="null">All statuses</mat-option>
-      @for (s of statuses; track s) {
-        <mat-option [value]="s">{{ s.replace('_', ' ') }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-</div>
+<app-page-header eyebrow="Workspace" title="Orders"
+                 [subtitle]="result() ? (result()!.totalElements | number) + ' orders' + (query().status ? ' · ' + query().status!.replace('_', ' ').toLowerCase() : '') : 'Loading orders…'" />
 
 @if (error(); as message) {
-  <mat-card class="mb-3"><mat-card-content class="d-flex align-items-center gap-2 py-3">
-    <mat-icon color="warn">error</mat-icon><span class="flex-grow-1">{{ message }}</span>
-    <button mat-button color="primary" (click)="retry()">Retry</button>
+  <mat-card class="pp-card mb-3"><mat-card-content class="d-flex align-items-center gap-3 py-3">
+    <span class="pp-icon-tile pp-tile-rose"><mat-icon>cloud_off</mat-icon></span>
+    <div class="flex-grow-1"><div class="fw-semibold">Couldn't load orders</div><div class="small text-muted-pp">{{ message }}</div></div>
+    <button mat-stroked-button color="primary" (click)="retry()">Retry</button>
   </mat-card-content></mat-card>
 }
 
-<mat-card class="overflow-hidden">
-  <div class="progress-slot">
-    @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+<mat-card class="pp-card overflow-hidden">
+  <!-- filter bar -->
+  <div class="filters d-flex align-items-center gap-3 px-3 px-md-4 py-3">
+    <mat-icon class="text-muted-pp d-none d-sm-inline">filter_list</mat-icon>
+    <mat-chip-listbox class="status-chips" aria-label="Filter by status" [hideSingleSelectionIndicator]="true"
+                      [value]="query().status" (change)="onStatus($event.value)">
+      <mat-chip-option [value]="null" [selected]="!query().status" [selectable]="!!query().status">All</mat-chip-option>
+      @for (s of statuses; track s) {
+        <mat-chip-option [value]="s" [class]="'pp-status-' + s.toLowerCase()">
+          <span class="dot"></span>{{ s.replace('_', ' ') | titlecase }}
+        </mat-chip-option>
+      }
+    </mat-chip-listbox>
   </div>
+  <hr class="pp-divider" />
 
-  <div class="table-scroll">
-    <table mat-table [dataSource]="result()?.content ?? []" matSort [class.compact]="isHandset()"
+  <div class="progress-slot">@if (loading() && result()) { <mat-progress-bar mode="indeterminate" /> }</div>
+
+  <div class="pp-table-scroll">
+    <table mat-table [dataSource]="result()?.content ?? []" matSort class="w-100 pp-table" [class.compact]="isHandset()"
            [matSortActive]="query().sort" [matSortDirection]="query().direction" matSortDisableClear
-           (matSortChange)="onSort($event)" class="w-100">
+           (matSortChange)="onSort($event)">
 
       <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>#</th>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Order</th>
         <td mat-cell *matCellDef="let o">
-          <a [routerLink]="['/orders', o.id]" (click)="$event.stopPropagation()">{{ o.id }}</a>
-          @if (isHandset()) { <div class="small muted">{{ o.customerName }}</div> }
+          <a class="pp-link tabular" [routerLink]="['/orders', o.id]" (click)="$event.stopPropagation()">#{{ o.id }}</a>
+          @if (isHandset()) { <div class="small text-muted-pp muted">{{ o.customerName }}</div> }
         </td>
       </ng-container>
 
       <ng-container matColumnDef="createdAt">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>Placed (IST)</th>
-        <td mat-cell *matCellDef="let o" class="text-nowrap">{{ o.createdAt | date }}</td>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Placed</th>
+        <td mat-cell *matCellDef="let o" class="text-nowrap">
+          <div>{{ o.createdAt | date:'dd MMM yyyy' }}</div><div class="small text-muted-pp">{{ o.createdAt | date:'HH:mm' }} IST</div>
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="customer">
         <th mat-header-cell *matHeaderCellDef>Customer</th>
-        <td mat-cell *matCellDef="let o">{{ o.customerName }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="city">
-        <th mat-header-cell *matHeaderCellDef>City</th>
-        <td mat-cell *matCellDef="let o">{{ o.city }}</td>
+        <td mat-cell *matCellDef="let o">
+          <div class="d-flex align-items-center gap-2">
+            <app-avatar [name]="o.customerName" [size]="32" />
+            <div><div class="fw-medium">{{ o.customerName }}</div><div class="small text-muted-pp">{{ o.city }}</div></div>
+          </div>
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="status">
@@ -58,19 +64,28 @@
 
       <ng-container matColumnDef="total">
         <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="text-end">Total</th>
-        <td mat-cell *matCellDef="let o" class="text-end text-nowrap">{{ o.total | currency }}</td>
+        <td mat-cell *matCellDef="let o" class="text-end text-nowrap fw-semibold tabular">{{ o.total | currency }}</td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="columns(); sticky: true"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns()" class="clickable" (click)="open(row)"></tr>
-      <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell p-4 text-center" [attr.colspan]="columns().length">
-          {{ loading() ? 'Loading…' : 'No orders found' }}
+      <tr mat-row *matRowDef="let row; columns: columns()" class="pp-row-link" (click)="open(row)"></tr>
+      <tr class="pp-nodata" *matNoDataRow>
+        <td class="mat-mdc-cell" [attr.colspan]="columns().length">
+          @if (loading()) {
+            @for (i of skeletonRows; track i) { <span class="pp-skeleton my-3"></span> }
+          } @else {
+            <div class="empty text-center py-5">
+              <span class="pp-icon-tile pp-tile-indigo mb-3"><mat-icon>search_off</mat-icon></span>
+              <div class="fw-semibold">No orders match this filter</div>
+              <button mat-button color="primary" class="mt-2" (click)="onStatus(null)">Clear filter</button>
+            </div>
+          }
         </td>
       </tr>
     </table>
   </div>
 
+  <hr class="pp-divider" />
   <mat-paginator [length]="result()?.totalElements ?? 0" [pageIndex]="query().page" [pageSize]="query().size"
                  [pageSizeOptions]="pageSizes" showFirstLastButtons (page)="onPage($event)"
                  aria-label="Select page of orders" />

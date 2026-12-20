@@ -200,6 +200,11 @@ services:
       API_BASE_URL: ${API_BASE_URL}
       APP_PORT: ${APP_PORT}
       BACKEND_HOST: backend
+      # host ports of the local tools, so the UI can link to them
+      GRAFANA_PORT: ${GRAFANA_PORT}
+      PROMETHEUS_PORT: ${PROMETHEUS_PORT}
+      KAFKA_UI_PORT: ${KAFKA_UI_PORT}
+      PGADMIN_PORT: ${PGADMIN_PORT}
     ports:
       - "${FRONTEND_PORT}:80"
     depends_on:

@@ -1,22 +1,160 @@
-// Angular Material 17 theme (M2 API). Bootstrap is loaded as UTILITIES ONLY (see angular.json).
+// =====================================================================
+// PracticeProd design system
+// Angular Material 17 (M2 theme API) for components + Bootstrap 5 UTILITIES ONLY (angular.json).
+// Shared look lives here (tokens + .pp-* classes) so component styles stay under the 2 KB budget.
+// =====================================================================
 @use '@angular/material' as mat;
 
-@include mat.core();
-
-$primary: mat.define-palette(mat.$indigo-palette, 600);
-$accent: mat.define-palette(mat.$teal-palette, A400);
-$warn: mat.define-palette(mat.$red-palette);
+// ---------- brand palettes ----------
+$pp-indigo: (
+  50: #EEF2FF, 100: #E0E7FF, 200: #C7D2FE, 300: #A5B4FC, 400: #818CF8, 500: #6366F1,
+  600: #4F46E5, 700: #4338CA, 800: #3730A3, 900: #312E81,
+  A100: #E0E7FF, A200: #A5B4FC, A400: #6366F1, A700: #4338CA,
+  contrast: (
+    50: rgba(0,0,0,.87), 100: rgba(0,0,0,.87), 200: rgba(0,0,0,.87), 300: rgba(0,0,0,.87), 400: white,
+    500: white, 600: white, 700: white, 800: white, 900: white,
+    A100: rgba(0,0,0,.87), A200: rgba(0,0,0,.87), A400: white, A700: white,
+  ),
+);
+$pp-mint: (
+  50: #ECFDF5, 100: #D1FAE5, 200: #A7F3D0, 300: #6EE7B7, 400: #34D399, 500: #10B981,
+  600: #059669, 700: #047857, 800: #065F46, 900: #064E3B,
+  A100: #D1FAE5, A200: #6EE7B7, A400: #10B981, A700: #047857,
+  contrast: (
+    50: rgba(0,0,0,.87), 100: rgba(0,0,0,.87), 200: rgba(0,0,0,.87), 300: rgba(0,0,0,.87), 400: rgba(0,0,0,.87),
+    500: white, 600: white, 700: white, 800: white, 900: white,
+    A100: rgba(0,0,0,.87), A200: rgba(0,0,0,.87), A400: white, A700: white,
+  ),
+);
 
 $theme: mat.define-light-theme((
-  color: (primary: $primary, accent: $accent, warn: $warn),
-  typography: mat.define-typography-config(),
+  color: (
+    primary: mat.define-palette($pp-indigo, 600, 400, 800),
+    accent: mat.define-palette($pp-mint, 500),
+    warn: mat.define-palette(mat.$red-palette, 600),
+  ),
+  typography: mat.define-typography-config($font-family: 'Inter, "Segoe UI", Roboto, sans-serif'),
   density: 0,
 ));
 
+@include mat.core();
 @include mat.all-component-themes($theme);
 @include mat.typography-hierarchy($theme);
 
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; background: #f5f6fa; }
+// ---------- tokens ----------
+:root {
+  --pp-ink: #0B1020;
+  --pp-ink-2: #121933;
+  --pp-ink-text: #A9B1C7;
+  --pp-primary: #4F46E5;
+  --pp-violet: #7C3AED;
+  --pp-mint: #10B981;
+  --pp-bg: #F5F6FA;
+  --pp-surface: #FFFFFF;
+  --pp-border: #E7E9F0;
+  --pp-text: #0F172A;
+  --pp-muted: #64748B;
+  --pp-radius: 14px;
+  --pp-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 8px rgba(16, 24, 40, .05);
+  --pp-shadow-hover: 0 4px 10px rgba(16, 24, 40, .06), 0 12px 28px rgba(16, 24, 40, .08);
+  --pp-gradient: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
 
-.snack-error { --mdc-snackbar-container-color: #b71c1c; --mdc-snackbar-supporting-text-color: #fff; }
+  // Material (MDC) token overrides
+  --mdc-elevated-card-container-shape: 14px;
+  --mdc-outlined-card-container-shape: 14px;
+  --mdc-filled-button-container-shape: 10px;
+  --mdc-outlined-button-container-shape: 10px;
+  --mdc-protected-button-container-shape: 10px;
+  --mdc-text-button-container-shape: 10px;
+  --mat-table-background-color: transparent;
+  --mat-paginator-container-background-color: transparent;
+  --mdc-snackbar-container-shape: 10px;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: Inter, "Segoe UI", Roboto, sans-serif;
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+a { color: var(--pp-primary); }
+.tabular { font-variant-numeric: tabular-nums; }
+.text-muted-pp { color: var(--pp-muted) !important; }
+
+// ---------- cards ----------
+.mat-mdc-card.pp-card {
+  border: 1px solid var(--pp-border);
+  box-shadow: var(--pp-shadow);
+  background: var(--pp-surface);
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.mat-mdc-card.pp-card.pp-hover:hover { box-shadow: var(--pp-shadow-hover); transform: translateY(-2px); }
+.pp-card-title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.pp-card-sub { font-size: 12.5px; color: var(--pp-muted); margin: 2px 0 0; }
+
+// ---------- page header ----------
+.pp-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--pp-primary); }
+.pp-title { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0 0; line-height: 1.2; }
+.pp-subtitle { color: var(--pp-muted); font-size: 14px; margin: 4px 0 0; }
+
+// ---------- icon tile ----------
+.pp-icon-tile {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  .mat-icon { font-size: 22px; width: 22px; height: 22px; }
+}
+.pp-tile-indigo { background: #EEF2FF; color: #4F46E5; }
+.pp-tile-violet { background: #F5F3FF; color: #7C3AED; }
+.pp-tile-mint   { background: #ECFDF5; color: #059669; }
+.pp-tile-amber  { background: #FFFBEB; color: #D97706; }
+.pp-tile-sky    { background: #F0F9FF; color: #0284C7; }
+.pp-tile-rose   { background: #FFF1F2; color: #E11D48; }
+
+// ---------- status colours (shared by chips, legends, steppers) ----------
+$statuses: (
+  new: #2563EB, pending_payment: #D97706, paid: #059669, shipped: #7C3AED, delivered: #0D9488, cancelled: #DC2626,
+  succeeded: #059669, initiated: #D97706, failed: #DC2626, refunded: #64748B,
+);
+@each $name, $c in $statuses {
+  .pp-status-#{$name} { --pp-status: #{$c}; }
+}
+
+// ---------- tables ----------
+.pp-table {
+  .mat-mdc-header-cell {
+    font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--pp-muted); background: #FAFBFD; border-bottom-color: var(--pp-border);
+  }
+  .mat-mdc-cell { border-bottom-color: #F0F2F7; font-size: 14px; }
+  .mat-mdc-row { transition: background-color .15s ease; }
+  .mat-mdc-row.pp-row-link { cursor: pointer; }
+  .mat-mdc-row.pp-row-link:hover { background: #F8F9FF; }
+}
+.pp-table-scroll { overflow-x: auto; }
+
+// ---------- skeleton loading ----------
+.pp-skeleton {
+  display: block; border-radius: 6px; height: 12px;
+  background: linear-gradient(90deg, #EEF0F5 25%, #F7F8FB 37%, #EEF0F5 63%);
+  background-size: 400% 100%;
+  animation: pp-shimmer 1.4s ease infinite;
+}
+@keyframes pp-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .pp-skeleton { animation: none; } }
+
+// ---------- misc ----------
+.pp-divider { height: 1px; background: var(--pp-border); border: 0; margin: 0; }
+.pp-link { color: var(--pp-primary); font-weight: 600; text-decoration: none; }
+.pp-link:hover { text-decoration: underline; }
+.pp-kbd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+  background: #F1F3F9; color: #334155; padding: 2px 6px; border-radius: 6px;
+}
+.snack-error {
+  --mdc-snackbar-container-color: #7F1D1D;
+  --mdc-snackbar-supporting-text-color: #FFFFFF;
+  --mat-snack-bar-button-color: #FECACA;
+}

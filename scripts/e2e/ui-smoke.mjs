@@ -32,21 +32,35 @@ const noHScroll = page => page.evaluate(() => document.documentElement.scrollWid
 const d = await newPage({ width: 1366, height: 900 });
 await d.goto(`${BASE}/`, { waitUntil: 'networkidle0' });
 ok('root redirects to /dashboard', d.url().endsWith('/dashboard'));
-await d.waitForSelector('.kpi-value');
-const kpis = await texts(d, '.kpi-value');
+await d.waitForSelector('.kpi .value');
+const kpis = await texts(d, '.kpi .value');
 ok('dashboard KPIs rendered (orders 10,00,000)', kpis[0] === '10,00,000', kpis.join(' | '));
-const tb = await d.$eval('mat-toolbar', e => e.getBoundingClientRect().height);
-ok('toolbar full height on desktop', tb >= 60, `${tb}px`);
+const tb = await d.$eval('header.topbar', e => e.getBoundingClientRect().height);
+ok('top bar full height on desktop', tb >= 60, `${tb}px`);
+await d.waitForFunction(() => document.querySelector('header.topbar')?.textContent.includes('API online'), { timeout: 15000 });
+ok('top bar health pill shows API online', true);
+const brand = await d.$eval('mat-sidenav app-brand-logo', e => e.textContent.replace(/\s+/g, ' ').trim());
+ok('sidebar shows brand logo + wordmark', brand.startsWith('PracticeProd'), brand);
+const toolCount = await d.$$eval('mat-sidenav a[target="_blank"]', a => a.length);
+ok('sidebar links the 4 local tools', toolCount === 4, `${toolCount} links`);
+const recentCount = await d.$$eval('a.recent', a => a.length);
+ok('dashboard shows latest orders feed', recentCount === 6, `${recentCount} rows`);
+for (const asset of ['/favicon.svg', '/favicon.ico', '/manifest.webmanifest', '/assets/brand/apple-touch-icon.png']) {
+  const status = await d.evaluate(u => fetch(u).then(r => r.status), asset);
+  ok(`brand asset served: ${asset}`, status === 200, String(status));
+}
+const iconLink = await d.$eval('link[rel="icon"][type="image/svg+xml"]', e => e.getAttribute('href'));
+ok('page declares the SVG favicon', iconLink === 'favicon.svg');
 await d.screenshot({ path: `${SHOTS}/1-desktop-dashboard.png` });
 
 await d.click('a.status-row[href*="status=PAID"]');
 await d.waitForFunction(() => location.search.includes('status=PAID'));
 await waitRows(d);
 let chips = await texts(d, 'tr.mat-mdc-row app-status-chip');
-ok('dashboard status row -> orders filtered PAID', chips.length === 20 && chips.every(c => c === 'PAID'), `${chips.length} rows`);
+ok('dashboard status row -> orders filtered PAID', chips.length === 20 && chips.every(c => c === 'Paid'), `${chips.length} rows`);
 
-const tbOrders = await d.$eval('mat-toolbar', e => e.getBoundingClientRect().height);
-ok('toolbar not squeezed on long page', tbOrders >= 60, `${tbOrders}px`);
+const tbOrders = await d.$eval('header.topbar', e => e.getBoundingClientRect().height);
+ok('top bar not squeezed on long page', tbOrders >= 60, `${tbOrders}px`);
 
 // sort by total (header click -> asc)
 await d.evaluate(() => [...document.querySelectorAll('th')].find(t => t.textContent.includes('Total')).querySelector('.mat-sort-header-container').click());
@@ -62,23 +76,24 @@ await sleep(1500);
 const range = await d.$eval('.mat-mdc-paginator-range-label', e => e.textContent.trim());
 ok('paginator next -> page 2', range.startsWith('21'), range);
 
-// status filter via mat-select
-await d.click('.status-filter mat-select');
-await d.waitForSelector('mat-option');
-await d.evaluate(() => [...document.querySelectorAll('mat-option')].find(o => o.textContent.trim() === 'CANCELLED').click());
+// status filter via chips
+await d.evaluate(() => [...document.querySelectorAll('mat-chip-option')].find(o => o.textContent.trim() === 'Cancelled').querySelector('button').click());
 await d.waitForFunction(() => location.search.includes('status=CANCELLED'));
 await sleep(1500); await waitRows(d);
 chips = await texts(d, 'tr.mat-mdc-row app-status-chip');
-ok('status select -> CANCELLED only, back to page 1', chips.every(c => c === 'CANCELLED') && d.url().includes('page=0'), `${chips.length} rows`);
+ok('status chip -> Cancelled only, back to page 1', chips.length > 0 && chips.every(c => c === 'Cancelled') && d.url().includes('page=0'), `${chips.length} rows`);
 await d.screenshot({ path: `${SHOTS}/2-desktop-orders-cancelled.png` });
 const listUrl = d.url();
 
 // row click -> detail
-const firstId = (await texts(d, 'tr.mat-mdc-row td:first-child'))[0];
+const firstId = (await texts(d, 'tr.mat-mdc-row td:first-child'))[0].replace('#', '');
 await d.click('tr.mat-mdc-row td:nth-child(3)');
 await d.waitForFunction(id => location.pathname === `/orders/${id}`, {}, firstId);
 await d.waitForSelector('dl.kv');
 const title = await d.$eval('h1', e => e.textContent.trim());
+const steps = await d.$$eval('ol.steps li', l => l.length).catch(() => 0);
+const banner = await d.$('.banner');
+ok('detail shows progress tracker or cancelled banner', steps === 4 || !!banner, steps ? `${steps} steps` : 'cancelled banner');
 ok('row click -> order detail', title === `Order #${firstId}`, title);
 const itemRows = await d.$$eval('tr.mat-mdc-row', r => r.length);
 ok('detail shows items', itemRows >= 1, `${itemRows} items`);
@@ -97,8 +112,8 @@ ok('deep link /orders/1 survives reload', (await d.$eval('h1', e => e.textConten
 // error path: unknown order -> error card + snackbar, app keeps working
 const errsBefore = consoleErrors.length;
 await d.goto(`${BASE}/orders/999999999`, { waitUntil: 'networkidle0' });
-await d.waitForSelector('mat-card mat-icon[color="warn"]');
-const errText = await d.$eval('mat-card', e => e.textContent);
+await d.waitForFunction(() => document.body.textContent.includes('Order 999999999 not found'));
+const errText = await d.$eval('main', e => e.textContent);
 const snack = await d.$('.snack-error');
 ok('unknown order -> friendly error + snackbar', errText.includes('Order 999999999 not found') && !!snack);
 consoleErrors.splice(errsBefore); // the 404 network error is expected here
@@ -116,7 +131,7 @@ ok('system page: backend UP in Asia/Kolkata', true);
 // ---------------- mobile (iPhone 12-ish) ----------------
 const m = await newPage({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await m.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle0' });
-await m.waitForSelector('.kpi-value');
+await m.waitForSelector('.kpi .value');
 ok('mobile: no horizontal overflow (dashboard)', await noHScroll(m));
 const navVisible = await m.$eval('mat-sidenav', e => e.classList.contains('mat-drawer-opened'));
 ok('mobile: sidenav hidden by default', !navVisible);

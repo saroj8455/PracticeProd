@@ -1,53 +1,116 @@
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <h1 class="mat-headline-small m-0">Dashboard</h1>
-  <button mat-stroked-button (click)="load()" [disabled]="loading()">
+<app-page-header [eyebrow]="greeting" title="Overview"
+                 [subtitle]="updatedAt() ? 'Live data from the seeded shop · updated ' + (updatedAt() | date:'HH:mm') + ' IST' : 'Live data from the seeded shop'">
+  <a mat-stroked-button routerLink="/orders"><mat-icon>receipt_long</mat-icon> All orders</a>
+  <button mat-flat-button color="primary" (click)="load()" [disabled]="loading()">
     <mat-icon>refresh</mat-icon> Refresh
   </button>
-</div>
-
-@if (loading()) {
-  <mat-progress-bar mode="indeterminate" class="mb-3" />
-}
+</app-page-header>
 
 @if (error(); as message) {
-  <mat-card class="mb-3"><mat-card-content class="d-flex align-items-center gap-2 py-3">
-    <mat-icon color="warn">error</mat-icon><span class="flex-grow-1">{{ message }}</span>
-    <button mat-button color="primary" (click)="load()">Retry</button>
+  <mat-card class="pp-card mb-4"><mat-card-content class="d-flex align-items-center gap-3 py-3">
+    <span class="pp-icon-tile pp-tile-rose"><mat-icon>cloud_off</mat-icon></span>
+    <div class="flex-grow-1"><div class="fw-semibold">Couldn't load the dashboard</div><div class="small text-muted-pp">{{ message }}</div></div>
+    <button mat-stroked-button color="primary" (click)="load()">Retry</button>
   </mat-card-content></mat-card>
 }
 
-@if (stats(); as s) {
-  <div class="kpi-grid mb-4">
-    <mat-card class="kpi"><mat-card-content>
-      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>receipt_long</mat-icon> Orders</div>
-      <div class="kpi-value">{{ s.orders | number }}</div>
+<!-- KPI cards -->
+<section class="kpis mb-4">
+  @if (stats(); as s) {
+    <mat-card class="pp-card pp-hover kpi"><mat-card-content>
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="label">Total orders</span><span class="pp-icon-tile pp-tile-indigo"><mat-icon>shopping_bag</mat-icon></span>
+      </div>
+      <div class="value tabular">{{ s.orders | number }}</div>
+      <div class="foot"><span class="up">{{ deliveredShare() | percent:'1.0-0' }}</span> delivered</div>
     </mat-card-content></mat-card>
-    <mat-card class="kpi"><mat-card-content>
-      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>currency_rupee</mat-icon> Revenue (paid)</div>
-      <div class="kpi-value">{{ s.revenue | currency:'INR':'symbol':'1.0-0' }}</div>
+    <mat-card class="pp-card pp-hover kpi"><mat-card-content>
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="label">Revenue</span><span class="pp-icon-tile pp-tile-mint"><mat-icon>currency_rupee</mat-icon></span>
+      </div>
+      <div class="value tabular" [title]="s.revenue | currency:'INR':'symbol':'1.0-0'">{{ compactInr(s.revenue) }}</div>
+      <div class="foot">from <b>{{ paidOrders() | number }}</b> paid orders</div>
     </mat-card-content></mat-card>
-    <mat-card class="kpi"><mat-card-content>
-      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>group</mat-icon> Customers</div>
-      <div class="kpi-value">{{ s.customers | number }}</div>
+    <mat-card class="pp-card pp-hover kpi"><mat-card-content>
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="label">Avg. order value</span><span class="pp-icon-tile pp-tile-violet"><mat-icon>trending_up</mat-icon></span>
+      </div>
+      <div class="value tabular">{{ avgOrderValue() | currency:'INR':'symbol':'1.0-0' }}</div>
+      <div class="foot">per paid order</div>
     </mat-card-content></mat-card>
-    <mat-card class="kpi"><mat-card-content>
-      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>inventory_2</mat-icon> Products</div>
-      <div class="kpi-value">{{ s.products | number }}</div>
+    <mat-card class="pp-card pp-hover kpi"><mat-card-content>
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="label">Customers</span><span class="pp-icon-tile pp-tile-amber"><mat-icon>groups</mat-icon></span>
+      </div>
+      <div class="value tabular">{{ s.customers | number }}</div>
+      <div class="foot"><b>{{ s.products | number }}</b> products in catalog</div>
     </mat-card-content></mat-card>
-  </div>
+  } @else if (loading()) {
+    @for (i of skeletonCards; track i) {
+      <mat-card class="pp-card kpi"><mat-card-content>
+        <span class="pp-skeleton w-50 mb-3"></span><span class="pp-skeleton sk-value mb-3"></span><span class="pp-skeleton w-75"></span>
+      </mat-card-content></mat-card>
+    }
+  }
+</section>
 
-  <mat-card>
-    <mat-card-header><mat-card-title>Orders by status</mat-card-title></mat-card-header>
-    <mat-card-content class="pt-3">
-      @for (row of breakdown(); track row.status) {
-        <a class="status-row d-flex align-items-center gap-3 py-2 text-decoration-none"
-           [routerLink]="['/orders']" [queryParams]="{ status: row.status }">
-          <span class="status-col"><app-status-chip [status]="row.status" /></span>
-          <mat-progress-bar class="flex-grow-1" mode="determinate" [value]="row.share * 100" />
-          <span class="count-col text-end">{{ row.count | number }}</span>
-          <span class="share-col text-end d-none d-sm-inline">{{ row.share | percent:'1.1-1' }}</span>
-        </a>
+<section class="panels">
+  <!-- status donut -->
+  <mat-card class="pp-card">
+    <mat-card-content class="p-4">
+      <h2 class="pp-card-title">Orders by status</h2>
+      <p class="pp-card-sub mb-4">Share of all orders · click a status to open it</p>
+      @if (stats(); as s) {
+        <div class="d-flex flex-wrap align-items-center gap-4">
+          <div class="donut" [style.background]="donut()" role="img" aria-label="Orders by status chart">
+            <div class="hole"><span class="tabular">{{ s.orders | number }}</span><small>orders</small></div>
+          </div>
+          <div class="legend flex-grow-1">
+            @for (row of breakdown(); track row.status) {
+              <a class="status-row d-flex align-items-center gap-3 text-decoration-none"
+                 [routerLink]="['/orders']" [queryParams]="{ status: row.status }">
+                <span class="swatch" [style.background]="row.color"></span>
+                <app-status-chip [status]="row.status" />
+                <span class="flex-grow-1"></span>
+                <span class="tabular fw-semibold">{{ row.count | number }}</span>
+                <span class="tabular share">{{ row.share | percent:'1.1-1' }}</span>
+              </a>
+            }
+          </div>
+        </div>
+      } @else if (loading()) {
+        <div class="d-flex align-items-center gap-4">
+          <span class="pp-skeleton sk-donut"></span>
+          <div class="flex-grow-1">@for (i of [1,2,3,4,5,6]; track i) { <span class="pp-skeleton mb-3"></span> }</div>
+        </div>
       }
     </mat-card-content>
   </mat-card>
-}
+
+  <!-- recent orders -->
+  <mat-card class="pp-card">
+    <mat-card-content class="p-4">
+      <div class="d-flex align-items-start justify-content-between mb-3">
+        <div><h2 class="pp-card-title">Latest orders</h2><p class="pp-card-sub">Most recent by order number</p></div>
+        <a routerLink="/orders" class="pp-link small">View all</a>
+      </div>
+      @for (o of recent(); track o.id) {
+        <a class="recent d-flex align-items-center gap-3 text-decoration-none" [routerLink]="['/orders', o.id]">
+          <app-avatar [name]="o.customerName" [size]="38" />
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold text-truncate">{{ o.customerName }}</div>
+            <div class="small text-muted-pp text-truncate">#{{ o.id }} · {{ o.city }}</div>
+          </div>
+          <div class="text-end">
+            <div class="fw-semibold tabular">{{ o.total | currency:'INR':'symbol':'1.0-0' }}</div>
+            <app-status-chip [status]="o.status" />
+          </div>
+        </a>
+      } @empty {
+        @if (loading()) {
+          @for (i of [1,2,3,4,5]; track i) { <span class="pp-skeleton sk-row mb-3"></span> }
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+</section>

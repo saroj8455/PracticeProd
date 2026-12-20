@@ -1,0 +1,64 @@
+<app-page-header eyebrow="Platform" title="System status"
+                 [subtitle]="checkedAt() ? 'Last checked ' + (checkedAt() | date:'HH:mm:ss') + ' IST' : 'Checking services…'">
+  <button mat-flat-button color="primary" (click)="check()"><mat-icon>sync</mat-icon> Check again</button>
+</app-page-header>
+
+<!-- overall banner -->
+<mat-card class="pp-card mb-4 banner" [class.ok]="ping()" [class.bad]="error()">
+  <mat-card-content class="d-flex align-items-center gap-3 p-4">
+    <span class="pp-icon-tile" [class.pp-tile-mint]="ping()" [class.pp-tile-rose]="error()" [class.pp-tile-indigo]="!ping() && !error()">
+      <mat-icon>{{ ping() ? 'verified' : error() ? 'error' : 'hourglass_top' }}</mat-icon>
+    </span>
+    <div>
+      <div class="fw-semibold fs-6">{{ ping() ? 'All systems operational' : error() ? 'Backend unreachable' : 'Checking…' }}</div>
+      <div class="small text-muted-pp">{{ ping() ? 'The API answered in ' + rtt() + ' ms through the frontend proxy.' : error() ?? 'Calling ' + env.apiBaseUrl + '/ping' }}</div>
+    </div>
+  </mat-card-content>
+</mat-card>
+
+<div class="grid mb-4">
+  <mat-card class="pp-card"><mat-card-content class="p-4">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <span class="pp-icon-tile pp-tile-indigo"><mat-icon>dns</mat-icon></span>
+      <div><h2 class="pp-card-title">Backend API</h2><p class="pp-card-sub">Spring Boot 3.5 · Java 21</p></div>
+    </div>
+    <dl class="kv m-0">
+      <dt>Status</dt><dd>@if (ping(); as p) { <span class="ok-text">● {{ p.status }}</span> } @else if (error()) { <span class="bad-text">● DOWN</span> } @else { … }</dd>
+      <dt>Application</dt><dd>{{ ping()?.app ?? '—' }}</dd>
+      <dt>Server time</dt><dd class="tabular">{{ ping() ? (ping()!.serverTime | date:'dd MMM yyyy, HH:mm:ss') : '—' }}</dd>
+      <dt>Time zone</dt><dd>{{ ping()?.timezone ?? '—' }}</dd>
+      <dt>Round trip</dt><dd class="tabular">{{ ping() ? rtt() + ' ms' : '—' }}</dd>
+    </dl>
+  </mat-card-content></mat-card>
+
+  <mat-card class="pp-card"><mat-card-content class="p-4">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <span class="pp-icon-tile pp-tile-violet"><mat-icon>web</mat-icon></span>
+      <div><h2 class="pp-card-title">Frontend</h2><p class="pp-card-sub">Angular {{ angularVersion }} · Material</p></div>
+    </div>
+    <dl class="kv m-0">
+      <dt>API base URL</dt><dd><span class="pp-kbd">{{ env.apiBaseUrl }}</span></dd>
+      <dt>Configured zone</dt><dd>{{ env.timezone }}</dd>
+      <dt>Browser zone</dt><dd>{{ browserZone }}</dd>
+      <dt>Config source</dt><dd><span class="pp-kbd">assets/env.js</span> from <span class="pp-kbd">.env</span></dd>
+    </dl>
+  </mat-card-content></mat-card>
+</div>
+
+@if (tools.length) {
+  <h2 class="pp-card-title mb-3">Local tools</h2>
+  <div class="tools">
+    @for (t of tools; track t.label) {
+      <a class="text-decoration-none" [href]="t.url" target="_blank" rel="noopener">
+        <mat-card class="pp-card pp-hover h-100"><mat-card-content class="d-flex align-items-center gap-3 p-3">
+          <span class="pp-icon-tile pp-tile-sky"><mat-icon>{{ t.icon }}</mat-icon></span>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold tool-name">{{ t.label }}</div>
+            <div class="small text-muted-pp text-truncate">{{ t.description }}</div>
+          </div>
+          <mat-icon class="text-muted-pp">open_in_new</mat-icon>
+        </mat-card-content></mat-card>
+      </a>
+    }
+  </div>
+}
