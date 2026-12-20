@@ -6,7 +6,7 @@ server {
 
     gzip on;
     gzip_min_length 1024;
-    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_types text/css application/javascript application/json image/svg+xml text/markdown text/csv;
 
     # Docker DNS + variable upstream: re-resolves the backend, so a restarted/recreated
     # backend container (new IP) doesn't leave Nginx returning 502 until it restarts.
@@ -27,6 +27,17 @@ server {
     # never cache the entry points (P196)
     location = /index.html     { add_header Cache-Control "no-cache"; }
     location = /assets/env.js  { add_header Cache-Control "no-cache"; }
+
+    # practice guide + tracker: docs/reference bind-mounted read-only (docker-compose.yml).
+    # no-cache, so an edited tracker shows on the next load; no fallback to index.html for missing files.
+    location /reference/ {
+        types { text/markdown md; text/csv csv; }
+        charset utf-8;
+        charset_types text/markdown text/csv;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff";
+        try_files $uri =404;
+    }
 
     # hashed build files never change: cache for a year
     location ~* "-[A-Z0-9]{8}\.(js|css)$" {

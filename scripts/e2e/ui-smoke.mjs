@@ -65,7 +65,11 @@ ok('top bar not squeezed on long page', tbOrders >= 60, `${tbOrders}px`);
 // sort by total (header click -> asc)
 await d.evaluate(() => [...document.querySelectorAll('th')].find(t => t.textContent.includes('Total')).querySelector('.mat-sort-header-container').click());
 await d.waitForFunction(() => location.search.includes('sort=total'));
-await sleep(1500); await waitRows(d);
+// the sort query has no index on purpose (naive base schema), so wait for the sorted page, not a fixed sleep
+await d.waitForFunction(() => {
+  const v = [...document.querySelectorAll('tr.mat-mdc-row td:last-child')].map(td => Number(td.textContent.replace(/[^\d.]/g, '')));
+  return v.length > 1 && v.every((x, i) => i === 0 || v[i - 1] <= x);
+}, { timeout: 20000 }).catch(() => {});
 const totals = (await texts(d, 'tr.mat-mdc-row td:last-child')).map(t => Number(t.replace(/[^\d.]/g, '')));
 ok('sort by Total ascending', totals.every((v, i) => i === 0 || totals[i - 1] <= v), totals.slice(0, 3).join(', '));
 
@@ -128,6 +132,63 @@ await d.goto(`${BASE}/system`, { waitUntil: 'networkidle0' });
 await d.waitForFunction(() => document.body.textContent.includes('Asia/Kolkata') && document.body.textContent.includes('Round trip'));
 ok('system page: backend UP in Asia/Kolkata', true);
 
+// practice tracker (docs/reference/practice-tracker.csv)
+await d.goto(`${BASE}/practice`, { waitUntil: 'networkidle0' });
+await waitRows(d);
+let pRows = await d.$$eval('tr.mat-mdc-row', r => r.length);
+ok('practice tracker lists all 200 problems', pRows === 200, `${pRows} rows`);
+const catCount = await d.$$eval('button.cat', b => b.length);
+ok('practice tracker shows progress per category', catCount === 12, `${catCount} categories`);
+const crumb = await d.$eval('header.topbar .crumbs', e => e.textContent.replace(/\s+/g, ' ').trim());
+ok('breadcrumb shows Practice section', crumb.includes('Practice') && crumb.includes('Tracker'), crumb);
+await d.type('input[aria-label="Search problems"]', 'N+1');
+await d.waitForFunction(() => location.search.includes('q=N%2B1'));
+const found = await texts(d, 'tr.mat-mdc-row td:first-child');
+ok('practice search filters and is kept in the URL', found.includes('P061') && found.length < 20, found.join(','));
+await d.goto(`${BASE}/practice`, { waitUntil: 'networkidle0' });
+await waitRows(d);
+await d.evaluate(() => [...document.querySelectorAll('button.cat')].find(b => b.textContent.includes('Kafka')).click());
+await d.waitForFunction(() => location.search.includes('category='));
+pRows = await d.$$eval('tr.mat-mdc-row', r => r.length);
+ok('category card filters the list', pRows === 15, `${pRows} rows`);
+await d.screenshot({ path: `${SHOTS}/8-desktop-practice.png` });
+
+// one problem page
+await d.goto(`${BASE}/practice?q=P061`, { waitUntil: 'networkidle0' });
+await waitRows(d);
+await d.click('tr.mat-mdc-row');
+await d.waitForFunction(() => location.pathname === '/practice/P061');
+await d.waitForSelector('.pp-md pre');
+const pTitle = await d.$eval('h1.title', e => e.textContent.replace(/\s+/g, ' ').trim());
+ok('row click -> problem page with title', pTitle.startsWith('P061') && pTitle.includes('N+1'), pTitle);
+const mdText = await d.$eval('.problem-body .pp-md', e => e.textContent);
+ok('problem markdown rendered (sections + code)', ['Symptom:', 'Root cause:', 'Verify:', 'Practice:'].every(s => mdText.includes(s)));
+await d.screenshot({ path: `${SHOTS}/9-desktop-problem.png` });
+await d.click('a[aria-label="Next problem"]');
+await d.waitForFunction(() => location.pathname === '/practice/P062' && document.querySelector('h1.title')?.textContent.includes('P062'));
+ok('next button -> P062', true);
+await d.goto(`${BASE}/practice/p001`, { waitUntil: 'networkidle0' });
+await d.waitForSelector('h1.title');
+const prevDisabled = await d.$eval('a[aria-label="Previous problem"]', a => a.getAttribute('aria-disabled') === 'true' || a.classList.contains('mat-mdc-button-disabled'));
+ok('deep link /practice/p001 (any case) works, Prev disabled', prevDisabled);
+await d.goto(`${BASE}/practice/P999`, { waitUntil: 'networkidle0' });
+await d.waitForFunction(() => document.body.textContent.includes('Problem P999 not found'));
+ok('unknown problem -> friendly not found', true);
+
+// full guide, deep-linked to one problem
+await d.goto(`${BASE}/guide#P061`, { waitUntil: 'networkidle0' });
+await d.waitForSelector('article.problem');
+const arts = await d.$$eval('article.problem', a => a.length);
+ok('guide renders all 200 problems', arts === 200, `${arts} problems`);
+const tocLinks = await d.$$eval('aside.toc a.toc-item', a => a.length);
+ok('guide table of contents lists 200 problems', tocLinks === 200, `${tocLinks} links`);
+await sleep(1200);
+const top = await d.$eval('#P061', e => Math.round(e.getBoundingClientRect().top));
+ok('guide #P061 deep link scrolls to the problem', top >= 0 && top < 200, `top ${top}px`);
+await d.screenshot({ path: `${SHOTS}/10-desktop-guide.png` });
+const missing = await fetch(`${BASE}/reference/nope.md`).then(r => r.status);   // from Node: keeps the browser console clean
+ok('missing reference file -> 404 (no SPA fallback)', missing === 404, String(missing));
+
 // ---------------- mobile (iPhone 12-ish) ----------------
 const m = await newPage({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await m.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle0' });
@@ -158,6 +219,21 @@ await m.goto(`${BASE}/orders/1`, { waitUntil: 'networkidle0' });
 await m.waitForSelector('dl.kv');
 ok('mobile: no horizontal overflow (detail)', await noHScroll(m));
 await m.screenshot({ path: `${SHOTS}/7-mobile-detail.png`, fullPage: true });
+
+await m.goto(`${BASE}/practice`, { waitUntil: 'networkidle0' });
+await waitRows(m);
+const pmCols = await m.$$eval('tr.mat-mdc-header-row th', t => t.length);
+ok('mobile: practice table compact (3 columns)', pmCols === 3, `${pmCols} cols`);
+ok('mobile: no horizontal overflow (practice)', await noHScroll(m));
+await m.screenshot({ path: `${SHOTS}/11-mobile-practice.png` });
+await m.goto(`${BASE}/practice/P061`, { waitUntil: 'networkidle0' });
+await m.waitForSelector('.pp-md pre');
+ok('mobile: no horizontal overflow (problem, code blocks scroll)', await noHScroll(m));
+await m.screenshot({ path: `${SHOTS}/12-mobile-problem.png` });
+await m.goto(`${BASE}/guide`, { waitUntil: 'networkidle0' });
+await m.waitForSelector('article.problem');
+ok('mobile: guide has jump-to menu instead of sidebar', !!(await m.$('mat-select[aria-label="Jump to a section"]')) && !(await m.$('aside.toc')));
+ok('mobile: no horizontal overflow (guide)', await noHScroll(m));
 
 ok('no unexpected browser console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' || '));
 

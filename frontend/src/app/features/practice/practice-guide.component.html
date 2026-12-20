@@ -1,0 +1,90 @@
+<app-page-header eyebrow="Practice" title="Practice guide"
+                 [subtitle]="guide() ? guide()!.categories.length + ' categories · ' + problemCount() + ' problems · Symptom, root cause, fix, verify, practice' : 'Loading the guide…'">
+  <a mat-stroked-button routerLink="/practice"><mat-icon>checklist</mat-icon> Tracker</a>
+</app-page-header>
+
+@if (error(); as message) {
+  <mat-card class="pp-card mb-4"><mat-card-content class="d-flex align-items-center gap-3 py-3">
+    <span class="pp-icon-tile pp-tile-rose"><mat-icon>cloud_off</mat-icon></span>
+    <div class="flex-grow-1"><div class="fw-semibold">Couldn't load the guide</div><div class="small text-muted-pp">{{ message }}</div></div>
+    <button mat-stroked-button color="primary" (click)="retry()">Retry</button>
+  </mat-card-content></mat-card>
+}
+
+@if (guide(); as g) {
+  @if (isHandset()) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-100 mb-3">
+      <mat-label>Jump to</mat-label>
+      <mat-select (selectionChange)="jump($event.value)" aria-label="Jump to a section">
+        @for (c of g.categories; track c.number) {
+          <mat-optgroup [label]="c.number + '. ' + c.title">
+            @for (p of c.problems; track p.id) { <mat-option [value]="p.id">{{ p.id }} · {{ p.title }}</mat-option> }
+          </mat-optgroup>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+
+  <div class="layout">
+    @if (!isHandset()) {
+      <aside class="toc pp-card-like" aria-label="Table of contents">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-100 mb-2">
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput placeholder="Filter problems" aria-label="Filter problems" [value]="search()" (input)="search.set($any($event.target).value)" />
+        </mat-form-field>
+        <nav>
+          @for (c of toc(); track c.number) {
+            <a class="toc-cat" [routerLink]="[]" [fragment]="'cat-' + c.number">{{ c.number }}. {{ c.title }}</a>
+            @for (p of c.problems; track p.id) {
+              <a class="toc-item" [class.active]="fragment() === p.id" [routerLink]="[]" [fragment]="p.id">
+                <span class="tabular">{{ p.id }}</span> {{ p.title }}
+              </a>
+            }
+          } @empty { <div class="small text-muted-pp p-2">No problem matches “{{ search() }}”</div> }
+        </nav>
+      </aside>
+    }
+
+    <div class="content min-w-0">
+      <mat-card class="pp-card mb-4" id="intro"><mat-card-content class="p-3 p-md-4">
+        <div class="pp-eyebrow mb-1">Introduction</div>
+        <h2 class="guide-title">{{ g.title }}</h2>
+        <app-markdown [markdown]="g.intro" />
+      </mat-card-content></mat-card>
+
+      @for (c of g.categories; track c.number) {
+        <section class="cat mb-4" [id]="'cat-' + c.number">
+          <div class="cat-head d-flex align-items-center gap-3 mb-3">
+            <span class="num">{{ c.number }}</span>
+            <div><h2 class="m-0">{{ c.title }}</h2><div class="small text-muted-pp">{{ c.range }} · {{ c.problems.length }} problems</div></div>
+          </div>
+          <mat-card class="pp-card"><mat-card-content class="p-0">
+            @for (p of c.problems; track p.id; let last = $last) {
+              <article class="problem p-3 p-md-4" [id]="p.id" [class.border-bottom]="!last">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+                  <h3 class="m-0"><span class="pid">{{ p.id }}</span> {{ p.title }}</h3>
+                  <a mat-button color="primary" [routerLink]="['/practice', p.id]">Open <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <app-status-chip [status]="p.env" /><app-status-chip [status]="p.difficulty" />
+                  @if (p.tag) { <span class="tag">{{ p.tag }}</span> }
+                </div>
+                <app-markdown [markdown]="sectionize(p.markdown)" />
+              </article>
+            }
+          </mat-card-content></mat-card>
+        </section>
+      }
+
+      @if (g.outro) {
+        <mat-card class="pp-card"><mat-card-content class="p-3 p-md-4 d-flex align-items-center gap-3">
+          <span class="pp-icon-tile pp-tile-mint"><mat-icon>flag</mat-icon></span><app-markdown [markdown]="g.outro" />
+        </mat-card-content></mat-card>
+      }
+    </div>
+  </div>
+} @else if (loading()) {
+  <mat-card class="pp-card"><mat-card-content class="p-4">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) { <span class="pp-skeleton mb-3"></span> }
+  </mat-card-content></mat-card>
+}

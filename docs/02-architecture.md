@@ -49,7 +49,7 @@ PracticeProd/
 │       ├── core/           # env.ts, api.service.ts, api.models.ts, error.interceptor.ts, layout.ts
 │       ├── layout/         # shell (toolbar + responsive sidenav)
 │       ├── shared/         # status-chip
-│       ├── features/       # dashboard, orders (list + detail), system, not-found
+│       ├── features/       # dashboard, orders (list + detail), practice (tracker, problem, guide), system, not-found
 │       └── problems/       # pNNN/ for frontend problems (P191–P200), on problem branches only
 ├── infra/
 │   ├── prometheus/prometheus.yml
@@ -95,6 +95,18 @@ Seeded with 100k–1M rows (see `.env` `SEED_*`).
 The base app is written **correctly** (DTO projections, no N+1, allow-listed sort, page cap). Problem branches add the
 bugs in `problems/pNNN`. Known slow spot: order detail ~0.5 s, because the naive schema has no index on
 `order_item.order_id` / `payment.order_id`. That's left on purpose for **P066**.
+
+## Practice pages (no backend)
+
+| Page | Shows |
+|---|---|
+| `/practice` | progress summary, per-category bars, filterable list of P001–P200 (filters in the URL) |
+| `/practice/P061` | that problem from the guide + its tracker row, prev/next, suggested branch names |
+| `/guide` (`#P061` deep link) | the whole guide with a table of contents |
+
+`docs/reference/` is bind-mounted **read-only** into the frontend container at `/reference/` (Nginx: `no-cache`, real 404s,
+gzip). Edit `practice-tracker.csv` → reload the page; no rebuild. Parsing is client-side (`core/practice.ts`, Markdown via `marked`).
+Only works through the Docker frontend (the CLI dev server doesn't serve `/reference`).
 
 ## Hostnames: in Docker vs from the IDE
 

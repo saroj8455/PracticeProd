@@ -1,0 +1,83 @@
+<a routerLink="/practice" class="back d-inline-flex align-items-center gap-1 mb-3 text-decoration-none">
+  <mat-icon>arrow_back</mat-icon> Practice tracker
+</a>
+
+@if (error(); as message) {
+  <mat-card class="pp-card"><mat-card-content class="d-flex align-items-center gap-3 py-3">
+    <span class="pp-icon-tile pp-tile-rose"><mat-icon>cloud_off</mat-icon></span>
+    <div class="flex-grow-1"><div class="fw-semibold">Couldn't load the practice files</div><div class="small text-muted-pp">{{ message }}</div></div>
+  </mat-card-content></mat-card>
+} @else if (loading()) {
+  <mat-card class="pp-card"><mat-card-content class="p-4">
+    <span class="pp-skeleton w-25 mb-3"></span><span class="pp-skeleton w-75 mb-4 sk-title"></span>
+    <span class="pp-skeleton mb-2"></span><span class="pp-skeleton mb-2"></span><span class="pp-skeleton w-50"></span>
+  </mat-card-content></mat-card>
+} @else {
+@if (view()?.problem; as p) {
+  <mat-card class="pp-card hero mb-4"><mat-card-content class="p-3 p-md-4">
+    <div class="d-flex flex-wrap justify-content-between gap-3">
+      <div class="min-w-0">
+        <div class="pp-eyebrow">{{ p.category }}</div>
+        <h1 class="title"><span class="pid">{{ p.id }}</span> {{ p.title }}</h1>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <app-status-chip [status]="view()!.row?.status || 'Not started'" />
+          <app-status-chip [status]="p.env" />
+          <app-status-chip [status]="p.difficulty" />
+          @if (p.tag) { <span class="tag">{{ p.tag }}</span> }
+        </div>
+      </div>
+      <div class="d-flex align-items-start gap-2">
+        <a mat-stroked-button [routerLink]="['/practice', view()!.prev]" [disabled]="!view()!.prev" aria-label="Previous problem">
+          <mat-icon>chevron_left</mat-icon> {{ view()!.prev ?? 'Prev' }}
+        </a>
+        <a mat-stroked-button [routerLink]="['/practice', view()!.next]" [disabled]="!view()!.next" aria-label="Next problem">
+          {{ view()!.next ?? 'Next' }} <mat-icon iconPositionEnd>chevron_right</mat-icon>
+        </a>
+      </div>
+    </div>
+  </mat-card-content></mat-card>
+
+  <div class="layout">
+    <mat-card class="pp-card"><mat-card-content class="p-3 p-md-4 problem-body">
+      <app-markdown [markdown]="body()" />
+    </mat-card-content></mat-card>
+
+    <div class="d-flex flex-column gap-4">
+      <mat-card class="pp-card"><mat-card-content class="p-3 p-md-4">
+        <h2 class="pp-card-title mb-3">Progress</h2>
+        @if (view()!.row; as r) {
+          <dl class="kv">
+            <dt>Status</dt><dd><app-status-chip [status]="r.status" /></dd>
+            <dt>Before</dt><dd class="tabular">{{ r.before || '—' }}</dd>
+            <dt>After</dt><dd class="tabular fw-semibold">{{ r.after || '—' }}</dd>
+            <dt>Done on</dt><dd>{{ r.dateDone || '—' }}</dd>
+            <dt>Branch</dt><dd>@if (r.branch) { <code class="pp-kbd">{{ r.branch }}</code> } @else { — }</dd>
+          </dl>
+          @if (r.notes) { <p class="notes mt-3 mb-0">{{ r.notes }}</p> }
+        } @else {
+          <p class="small text-muted-pp mb-0">Not in the tracker sheet.</p>
+        }
+      </mat-card-content></mat-card>
+
+      <mat-card class="pp-card"><mat-card-content class="p-3 p-md-4">
+        <h2 class="pp-card-title mb-1">How to practise it</h2>
+        <p class="pp-card-sub mb-3">Branches from <code class="pp-kbd">main</code>, never merged back</p>
+        <ol class="steps">
+          <li><code class="pp-kbd">{{ branchSlug() }}-broken</code>: reproduce the bug</li>
+          <li>Measure it (k6, EXPLAIN, Grafana…)</li>
+          <li><code class="pp-kbd">{{ branchSlug() }}-fixed</code>: apply the fix</li>
+          <li>Measure again, record before → after</li>
+        </ol>
+        <a mat-button color="primary" [routerLink]="['/guide']" [fragment]="p.id"><mat-icon>menu_book</mat-icon> Open in full guide</a>
+      </mat-card-content></mat-card>
+    </div>
+  </div>
+} @else {
+  <mat-card class="pp-card"><mat-card-content class="text-center py-5">
+    <span class="pp-icon-tile pp-tile-indigo mb-3"><mat-icon>search_off</mat-icon></span>
+    <div class="fw-semibold">Problem {{ problemId() }} not found</div>
+    <p class="small text-muted-pp">IDs run from P001 to P200.</p>
+    <a mat-flat-button color="primary" routerLink="/practice">Back to the tracker</a>
+  </mat-card-content></mat-card>
+}
+}

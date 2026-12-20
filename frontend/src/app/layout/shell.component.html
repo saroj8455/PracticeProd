@@ -20,6 +20,17 @@
           }
         </mat-nav-list>
 
+        <div class="nav-label">Practice</div>
+        <mat-nav-list>
+          @for (item of practice; track item.path) {
+            <a mat-list-item class="nav-item" [routerLink]="item.path" routerLinkActive="active"
+               #rla="routerLinkActive" [activated]="rla.isActive">
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.label }}</span>
+            </a>
+          }
+        </mat-nav-list>
+
         <div class="nav-label">Platform</div>
         <mat-nav-list>
           @for (item of platform; track item.path) {
@@ -55,12 +66,12 @@
         <app-brand-logo [size]="28" [tagline]="false" />
       } @else {
         <nav class="crumbs d-flex align-items-center gap-1" aria-label="Breadcrumb">
-          <span>Workspace</span>
+          <span>{{ group() }}</span>
           <mat-icon class="sep">chevron_right</mat-icon>
-          @if (detail(); as id) {
-            <a routerLink="/orders" class="text-decoration-none">Orders</a>
+          @if (detail(); as d) {
+            <a [routerLink]="d.link" class="text-decoration-none">{{ d.parent }}</a>
             <mat-icon class="sep">chevron_right</mat-icon>
-            <span class="current">#{{ id }}</span>
+            <span class="current">{{ d.label }}</span>
           } @else {
             <span class="current">{{ section() }}</span>
           }

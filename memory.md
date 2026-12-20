@@ -12,7 +12,7 @@
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
 - DB is seeded (defaults): 1M orders (skewed: customer 1 has 21,647), 2.5M order_items, 949,863 payments, 100k customers, 100,001 users (incl. admin@example.com), 50k products (1 KB description), 1,220 categories (3 levels), 500k audit_log; ~700 MB; seed takes 38 s
 - Frontend live at http://localhost:4200 (Angular 17.3 + Material 17.3 + Bootstrap 5.3 utilities), Nginx proxies `/api`. Read API: `/api/orders`, `/api/orders/{id}`, `/api/dashboard/stats`
-- Tests: backend 11 (Testcontainers), frontend 9 unit (Karma in Docker), `scripts/e2e` UI smoke 34/34 (desktop + phone)
+- Tests: backend 11 (Testcontainers), frontend 16 unit (Karma in Docker), `scripts/e2e` UI smoke 53/53 (desktop + phone)
 - Problems done: **0 / 200**
 
 ## Next step
@@ -45,6 +45,7 @@
 | 2026-12-20 | Base app code is written correctly (projections, allow-listed sort, page cap 100, ProblemDetail); bugs live only on problem branches |
 | 2026-12-20 | Angular built/tested only in Docker (`node:20-alpine`, `node_modules` in volume `practiceprod_frontend-node-modules`); user's global Node/nvm untouched |
 | 2026-12-20 | Phone layout: orders table = #(+customer), status, total; detail items hide unit price |
+| 2026-12-20 | Practice guide/tracker shown in the UI straight from `docs/reference` (bind mount, read-only); no backend, no editing from the UI |
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
@@ -75,7 +76,11 @@
 - (none)
 
 ## Session log
-- **2026-12-20**: UI branding pass (before Phase 4, user request), **not committed yet, waiting for review**. Logo + favicon (svg/ico/png/manifest),
+- **2026-12-20**: Practice pages (user request, pushed): `/practice` tracker, `/practice/P061` problem page,
+  `/guide` full guide with TOC + `#P061` deep links. Files come from `docs/reference` (read-only bind mount, Nginx `/reference/`),
+  parsed in the browser (`core/practice.ts`, `marked` 15). Also made the e2e sort check wait for data (it was flaky on the unindexed sort).
+  Verified: 53/53 e2e, 16/16 unit tests, prod build without warnings, screenshots desktop + phone.
+- **2026-12-20**: UI branding pass (before Phase 4, user request), pushed as `97b2552`. Logo + favicon (svg/ico/png/manifest),
   design system in `styles.scss`, dark sidebar with tool links (ports via env.js), sticky top bar (health pill, IST clock), new dashboard
   (KPIs, donut, latest orders), chip filters + avatars on orders, progress tracker on detail, new System + 404 pages.
   Fixed: CRLF in `40-env-js.sh` broke the container (all files converted to LF; Dockerfiles now strip CRs), Revenue KPI overflow (₹ Cr short form),

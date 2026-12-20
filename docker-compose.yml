@@ -205,6 +205,9 @@ services:
       PROMETHEUS_PORT: ${PROMETHEUS_PORT}
       KAFKA_UI_PORT: ${KAFKA_UI_PORT}
       PGADMIN_PORT: ${PGADMIN_PORT}
+    volumes:
+      # practice guide + tracker, shown on /practice and /guide (read-only, live: edits show on reload)
+      - ./docs/reference:/usr/share/nginx/html/reference:ro
     ports:
       - "${FRONTEND_PORT}:80"
     depends_on:

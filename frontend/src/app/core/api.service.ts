@@ -29,4 +29,9 @@ export class ApiService {
   order(id: number): Observable<OrderDetail> {
     return this.http.get<OrderDetail>(`${this.base}/orders/${id}`);
   }
+
+  /** docs/reference files, served read-only by Nginx at /reference/ (compose bind mount) */
+  referenceFile(name: 'practice-tracker.csv' | 'practice-guide.md'): Observable<string> {
+    return this.http.get(`reference/${name}`, { responseType: 'text' });
+  }
 }

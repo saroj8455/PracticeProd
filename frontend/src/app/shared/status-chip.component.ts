@@ -5,7 +5,7 @@ import { OrderStatus } from '../core/api.models';
 @Component({
   selector: 'app-status-chip',
   standalone: true,
-  template: `<span class="chip" [class]="'chip pp-status-' + status().toLowerCase()"><i></i>{{ label() }}</span>`,
+  template: `<span class="chip" [class]="'chip pp-status-' + key()"><i></i>{{ label() }}</span>`,
   styles: [`
     .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px;
             font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--pp-status);
@@ -16,6 +16,8 @@ import { OrderStatus } from '../core/api.models';
 })
 export class StatusChipComponent {
   readonly status = input.required<OrderStatus | string>();
+  /** 'PENDING_PAYMENT' / 'Not started' -> pending_payment / not_started */
+  readonly key = computed(() => this.status().trim().toLowerCase().replace(/[\s-]+/g, '_'));
   readonly label = computed(() => {
     const s = this.status().replace('_', ' ').toLowerCase();
     return s.charAt(0).toUpperCase() + s.slice(1);

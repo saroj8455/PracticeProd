@@ -53,6 +53,7 @@ Build the base **once**, in phases. Each phase ends with a check you can see wor
 - [x] Tests: 9 Karma unit tests (headless Chromium in Docker) + `scripts/e2e` UI smoke test (24 checks, desktop + phone)
 - **Done:** `localhost:4200` shows live data from 1M orders; full cold restart → all healthy; 24/24 e2e
 - [x] Branding pass: logo, favicons, manifest, design system, premium pages (e2e now 34 checks)
+- [x] Practice pages: `/practice` tracker, `/practice/:id`, `/guide` from `docs/reference` (e2e now 53 checks)
 ## Phase 6 · Practice loop starts
 - [ ] Tag `main` as `base-v1`
 - [ ] Start with **P001** and follow [05-problem-workflow.md](05-problem-workflow.md)

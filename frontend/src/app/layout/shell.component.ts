@@ -17,7 +17,10 @@ import { BrandLogoComponent } from '../shared/brand-logo.component';
 interface NavItem { path: string; label: string; icon: string; }
 type Health = { state: 'checking' } | { state: 'up'; ms: number } | { state: 'down' };
 
-const SECTION_LABELS: Record<string, string> = { dashboard: 'Overview', orders: 'Orders', system: 'System' };
+const SECTION_LABELS: Record<string, string> = {
+  dashboard: 'Overview', orders: 'Orders', system: 'System', practice: 'Tracker', guide: 'Guide',
+};
+const SECTION_GROUPS: Record<string, string> = { practice: 'Practice', guide: 'Practice', system: 'Platform' };
 
 /**
  * Responsive app frame: dark branded sidebar (always open on desktop, overlay on phones)
@@ -44,6 +47,10 @@ export class ShellComponent {
     { path: '/dashboard', label: 'Overview', icon: 'space_dashboard' },
     { path: '/orders', label: 'Orders', icon: 'receipt_long' },
   ];
+  readonly practice: NavItem[] = [
+    { path: '/practice', label: 'Tracker', icon: 'checklist' },
+    { path: '/guide', label: 'Guide', icon: 'menu_book' },
+  ];
   readonly platform: NavItem[] = [
     { path: '/system', label: 'System status', icon: 'monitor_heart' },
   ];
@@ -53,7 +60,16 @@ export class ShellComponent {
     filter((e): e is NavigationEnd => e instanceof NavigationEnd),
     map(e => e.urlAfterRedirects), startWith(this.router.url)), { initialValue: '/' });
   readonly section = computed(() => SECTION_LABELS[this.url().split(/[/?#]/)[1]] ?? 'Not found');
-  readonly detail = computed(() => this.url().match(/^\/orders\/(\d+)/)?.[1] ?? null);
+  readonly group = computed(() => SECTION_GROUPS[this.url().split(/[/?#]/)[1]] ?? 'Workspace');
+  /** detail crumb: /orders/42 -> Orders > #42, /practice/P061 -> Tracker > P061 */
+  readonly detail = computed(() => {
+    const m = this.url().match(/^\/(orders|practice)\/([^/?#]+)/);
+    if (!m) return null;
+    const [, section, id] = m;
+    return section === 'orders'
+      ? { parent: 'Orders', link: '/orders', label: '#' + id }
+      : { parent: 'Tracker', link: '/practice', label: decodeURIComponent(id).toUpperCase() };
+  });
 
   /** API health, polled every 30 s without popping error snackbars */
   readonly health = toSignal(timer(0, 30_000).pipe(
