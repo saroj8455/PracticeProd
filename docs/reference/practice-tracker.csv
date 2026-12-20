@@ -1,7 +1,7 @@
-Done,0,In progress,0,Complete,0%,,,,,
+Done,0,In progress,1,Complete,0%,,,,,
 ,,,,,,,,,,
 ID,Category,Problem,Env,Difficulty,Status,Git Branch / Repo,Before (metric),After (metric),Date Done,Notes
-P001,Java Code Optimization,CSV export builds strings with + in a loop,Prod,Easy,Not started,,,,,
+P001,Java Code Optimization,CSV export builds strings with + in a loop,Prod,Easy,In progress,p001-csv-string-concat-broken,p95 8.2 s (50k rows),,,"Broken version measured: 200k rows took 185 s, 181 s of it building the CSV. Fix pending."
 P002,Java Code Optimization,Exceptions used for normal flow,Prod,Medium,Not started,,,,,
 P003,Java Code Optimization,Autoboxing in a hot loop,Prod,Medium,Not started,,,,,
 P004,Java Code Optimization,Regex compiled on every call,Prod,Easy,Not started,,,,,

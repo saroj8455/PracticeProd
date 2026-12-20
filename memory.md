@@ -79,6 +79,8 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-20**: P001 broken version set up on branch `p001-csv-string-concat-broken` (pushed): `problems/p001`, output test,
+  `load-tests/p001.js`. Before: 50k rows p95 8.2 s (k6, 3 downloads), 200k rows 185 s (single curl). The user does the fix, and everything from P002 on, manually.
 - **2026-12-20**: Last additions before practising, pushed; tag `base-v1` moved here: sidebar hide/show on desktop (menu button or logo, remembered),
   `/load-tests` page (k6 runs + before/after, via Nginx `/prometheus/api/v1/query`). Fixed the Grafana "Failed requests" panel (one failure showed as 100%).
   Verified: 69/69 e2e, 23/23 unit tests, page with Prometheus down, screenshots desktop + phone.
