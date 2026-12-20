@@ -22,3 +22,4 @@ docker compose up -d
 | http://localhost:3000 | Grafana |
 | http://localhost:9090 | Prometheus |
 | http://localhost:8090 | Kafka UI |
+| http://localhost:5050 | pgAdmin (login = `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` from `.env`; server "PracticeProd" is pre-registered) |

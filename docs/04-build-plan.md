@@ -28,9 +28,10 @@ Build the base **once**, in phases. Each phase ends with a check you can see wor
 - [x] Multi-stage `backend/Dockerfile` (layered jar, JRE image, non-root user); added to compose
 - **Done when:** `docker compose up -d --build` → `curl localhost:8080/api/ping` works and Prometheus target `backend` is UP.
 
-## Phase 3 · Seed data
-- [ ] `scripts/seed/` with fast bulk insert (Postgres `generate_series` SQL, sizes from `SEED_*`)
-- [ ] `docker compose run --rm seed` (or a make-style script) to load data
+## Phase 3 · Seed data ✅
+- [x] `scripts/seed/seed.sql` (set-based `generate_series`, sizes from `SEED_*`, repeatable via `SEED_RANDOM`) + `run-seed.sh`
+- [x] `docker compose run --rm seed` (compose service, profile `tools`) to load data
+- Result (defaults): 1M orders, 2.5M items, 950k payments, 100k customers/users, 50k products, 500k audit rows, ~700 MB, **38 s**
 - **Done when:** `select count(*) from orders` ≈ `SEED_ORDERS`; the seed run takes under ~2 min.
 
 ## Phase 4 · Load testing & profiling tools

@@ -35,7 +35,8 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular 17** base project for practis
   `V1xxx__pNNN_<desc>.sql` on the problem branch only.
 - Errors: `ProblemDetail` through the global `@RestControllerAdvice`.
 - Time zone: **IST (`Asia/Kolkata`) everywhere** (`TZ` in `.env`: containers, Postgres, JVMs, Grafana). Store `Instant` / `timestamptz`.
-- Load tests: `load-tests/pNNN.js` (k6). Seed: `scripts/seed/`.
+- Load tests: `load-tests/pNNN.js` (k6). Seed: `scripts/seed/seed.sql` (base tables only). A problem that needs extra data
+  adds its own `scripts/seed/pNNN.sql` on its branch; don't change the base seed shape (other problems' numbers depend on it).
 - Problem write-up: `docs/problems/pNNN.md` (template in `docs/05-problem-workflow.md`).
 
 ## 4. Ports (from `.env`)
@@ -45,7 +46,7 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular 17** base project for practis
 | Actuator | 8081 | | Grafana | 3000 |
 | Postgres | 5432 | | Kafka (host) | 9092 |
 | Redis | 6379 | | Kafka UI | 8090 |
-| Angular | 4200 | | | |
+| Angular | 4200 | | pgAdmin | 5050 |
 
 ## 5. Common commands
 ```bash
@@ -56,6 +57,8 @@ docker compose logs -f backend
 docker compose down                  # stop (keeps volumes); add -v to wipe data
 cd backend && ./mvnw test            # tests (Testcontainers; needs JAVA_HOME=JDK 21, see rule 3)
 curl localhost:8080/api/ping         # smoke check
+docker compose run --rm seed         # DESTRUCTIVE: truncate + reseed (~40 s, 1M orders); needs backend started once (Flyway)
+docker compose run --rm -e SEED_ORDERS=100000 seed   # smaller run
 ```
 
 ## 6. Where to find things

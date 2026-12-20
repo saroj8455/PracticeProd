@@ -4,7 +4,7 @@
 
 x-common: &common
   restart: unless-stopped
-  environment: &common-env
+  environment:
     TZ: ${TZ}
 
 services:
@@ -27,6 +27,35 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # Browser UI for Postgres: http://localhost:${PGADMIN_PORT} (server pre-registered from .env)
+  pgadmin:
+    <<: *common
+    image: ${PGADMIN_IMAGE}
+    environment:
+      TZ: ${TZ}
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_DISABLE_POSTFIX: "true"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    entrypoint: ["/bin/sh", "/pgadmin-init/entrypoint.sh"]
+    ports:
+      - "${PGADMIN_PORT}:80"
+    volumes:
+      - ./infra/pgadmin/entrypoint.sh:/pgadmin-init/entrypoint.sh:ro
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:80/misc/ping > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
   redis:
     <<: *common
@@ -159,6 +188,29 @@ services:
       retries: 12
       start_period: 40s
 
+  # One-shot tool, not started by `up`:  docker compose run --rm seed
+  seed:
+    image: ${POSTGRES_IMAGE}
+    profiles: [tools]
+    environment:
+      TZ: ${TZ}
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      SEED_CUSTOMERS: ${SEED_CUSTOMERS}
+      SEED_PRODUCTS: ${SEED_PRODUCTS}
+      SEED_ORDERS: ${SEED_ORDERS}
+      SEED_AUDIT_LOGS: ${SEED_AUDIT_LOGS}
+      SEED_RANDOM: ${SEED_RANDOM}
+    volumes:
+      - ./scripts/seed:/seed:ro
+    entrypoint: ["sh", "/seed/run-seed.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   grafana:
     <<: *common
     image: ${GRAFANA_IMAGE}
@@ -191,3 +243,4 @@ volumes:
   prometheus-data:
   grafana-data:
   backend-dumps:
+  pgadmin-data:

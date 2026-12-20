@@ -29,9 +29,11 @@ only **reference** variables.
 | `POSTGRES_*`, `DB_POOL_MAX_SIZE` | postgres, backend | DB image, host, port, name, credentials, Hikari pool size |
 | `REDIS_*` | redis, backend | Image, host, port, password, maxmemory |
 | `KAFKA_*` | kafka, kafka-ui, backend | Image, host bootstrap, external port, KRaft cluster id, UI port |
+| `PGADMIN_IMAGE`, `PGADMIN_PORT`, `PGADMIN_EMAIL`, `PGADMIN_PASSWORD` | pgadmin | Image, port, web login (the email must look like a real address) |
 | `PROMETHEUS_*`, `GRAFANA_*` | observability | Images, ports, Grafana admin login |
 | `FRONTEND_PORT`, `API_BASE_URL` | frontend | Angular port, API URL the browser calls |
-| `SEED_*` | seed script | Row counts for seed data |
+| `SEED_CUSTOMERS`, `SEED_PRODUCTS`, `SEED_ORDERS`, `SEED_AUDIT_LOGS` | seed | Row counts (override per run: `docker compose run --rm -e SEED_ORDERS=100000 seed`) |
+| `SEED_RANDOM` | seed | `setseed()` value (-1..1): the same data on every run, so measurements compare like with like |
 
 ## Adding a new variable
 

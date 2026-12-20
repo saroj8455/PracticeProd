@@ -10,6 +10,7 @@
 | DB | PostgreSQL 17 | Flyway for migrations |
 | Cache | Redis 7.4 | Spring Cache + RedisTemplate |
 | Messaging | Apache Kafka 3.9 (KRaft) | + Kafka UI |
+| DB UI | pgAdmin 4 (9.20) | :5050; server pre-registered from `.env` (`infra/pgadmin/entrypoint.sh`) |
 | Metrics | Micrometer → Prometheus → Grafana | Actuator on its own port (8081) |
 | Frontend | **Angular 17** (standalone, signals, `@if/@for`, `@defer`) + **Angular Material 17** + **Bootstrap 5 utilities only** | Built with Node 20, served by Nginx in Docker |
 | Load tests | k6 (run through Docker: `grafana/k6`) | Scripts in `load-tests/` |
@@ -67,7 +68,7 @@ Seeded with 100k–1M rows (see `.env` `SEED_*`).
 ```
  Browser ──► frontend (nginx :4200) ──► backend (:8080 /api)
                                          │  actuator :8081 ◄── prometheus (:9090) ◄── grafana (:3000)
-                                         ├──► postgres (:5432)
+                                         ├──► postgres (:5432) ◄── pgadmin (:5050)
                                          ├──► redis (:6379)
                                          └──► kafka (:19092 in docker / :9092 from host) ◄── kafka-ui (:8090)
 ```
