@@ -1,0 +1,65 @@
+# AGENT.md: Rules for any AI agent or new developer
+
+> **Start here.** Read this file, then `memory.md` (current state and next step). Read `docs/` only when needed.
+> Don't re-plan what's already decided. Continue from `memory.md` → "Next step".
+
+## 1. What this project is
+A Dockerized **Java 21 + Spring Boot 3.5 + Angular** base project for practising **200 real prod/dev problems**
+(P001–P200). For each problem: build it broken → measure → fix → measure → record the numbers.
+- Problem definitions: `docs/reference/practice-guide.md` (search `### P061`)
+- Progress tracker: `docs/reference/practice-tracker.csv`
+- Plan and phases: `docs/04-build-plan.md`
+
+## 2. Hard rules
+1. **Config only from the root `.env`.** Never hard-code ports, hosts, users or passwords in compose, `application.yml`,
+   Dockerfiles or Angular. Add any new variable to `.env` **and** `.env.example` **and** `docs/03-environment-variables.md`.
+2. **Everything runs in Docker** (`docker compose up -d`). The IDE run path must also work (Spring imports `../.env`).
+3. **Maven = `./mvnw`** (Maven isn't installed globally). Java 21 is installed (Temurin).
+4. **One package per problem**: `backend/src/main/java/com/practiceprod/problems/pNNN/`, endpoints `/api/problems/pNNN/**`.
+   Angular: `frontend/src/app/problems/pNNN/`. Don't change shared `domain/` code to make a problem's bug happen.
+5. **Branches:** `pNNN-<slug>-broken` from `main`, then `pNNN-<slug>-fixed` from it. Never merge problem branches into `main`.
+6. **Do only the step that was asked for.** The user practises one problem at a time. Don't start the next problem or
+   phase without being asked. Don't refactor unrelated code.
+7. **Measure.** No fix is "done" without before/after numbers (see `docs/06-measurement-toolkit.md`).
+8. **After finishing any step, update `memory.md`** (state, next step, session log line). Tick boxes in `docs/04-build-plan.md`.
+9. Commit only when the user asks. Never commit `.env`.
+10. The user is on **Windows** (PowerShell / Git Bash). Docker Desktop is running. Paths in docs use forward slashes.
+
+## 3. Conventions
+- Java package root: `com.practiceprod`. Constructor injection, records for DTOs, no entities returned from controllers
+  (except on a `-broken` branch where that *is* the bug).
+- DB migrations: Flyway, `backend/src/main/resources/db/migration/V<n>__<desc>.sql`. Problem-specific tables:
+  `V1xxx__pNNN_<desc>.sql` on the problem branch only.
+- Errors: `ProblemDetail` through the global `@RestControllerAdvice`.
+- Time zone: **IST (`Asia/Kolkata`) everywhere** (`TZ` in `.env`: containers, Postgres, JVMs, Grafana). Store `Instant` / `timestamptz`.
+- Load tests: `load-tests/pNNN.js` (k6). Seed: `scripts/seed/`.
+- Problem write-up: `docs/problems/pNNN.md` (template in `docs/05-problem-workflow.md`).
+
+## 4. Ports (from `.env`)
+| Service | Port | | Service | Port |
+|---|---|---|---|---|
+| Backend API | 8080 | | Prometheus | 9090 |
+| Actuator | 8081 | | Grafana | 3000 |
+| Postgres | 5432 | | Kafka (host) | 9092 |
+| Redis | 6379 | | Kafka UI | 8090 |
+| Angular | 4200 | | | |
+
+## 5. Common commands
+```bash
+docker compose up -d                 # start the core stack
+docker compose up -d --build backend # rebuild the backend after code changes
+docker compose ps                    # health status
+docker compose logs -f backend
+docker compose down                  # stop (keeps volumes); add -v to wipe data
+cd backend && ./mvnw test            # tests (Testcontainers)
+```
+
+## 6. Where to find things
+| Need | File |
+|---|---|
+| Current state / next step | `memory.md` |
+| Architecture and layout | `docs/02-architecture.md` |
+| Env variables | `docs/03-environment-variables.md` |
+| Build phases | `docs/04-build-plan.md` |
+| How to do a problem | `docs/05-problem-workflow.md` |
+| How to measure | `docs/06-measurement-toolkit.md` |

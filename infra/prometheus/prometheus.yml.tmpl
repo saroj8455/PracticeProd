@@ -1,0 +1,17 @@
+# Template: __PLACEHOLDERS__ are filled from .env when the container starts (see docker-compose.yml).
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Spring Boot backend (added in Phase 2). It stays DOWN until the backend exists.
+  - job_name: backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["backend:__MANAGEMENT_PORT__"]
+        labels:
+          application: __APP_NAME__
