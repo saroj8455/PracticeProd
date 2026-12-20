@@ -4,18 +4,16 @@
 > fix this file.
 
 ## Current state
-- **Phase 0** (docs & config) ✅ · **Phase 1** (git + Docker infra) ✅ DONE 2026-12-20
+- **Phase 0** ✅ · **Phase 1** (git + Docker infra) ✅ · **Phase 2** (backend skeleton) ✅ built, verified, reviewed and pushed 2026-12-20
 - Core stack runs: postgres, redis, kafka (KRaft), kafka-ui, prometheus, grafana: all healthy, all from `.env`
 - Timezone **IST (Asia/Kolkata)** verified in Postgres (`show timezone`), container `date`, Kafka JVM
-- Prometheus job `backend` is DOWN on purpose (backend not built yet). Grafana has the datasource + "PracticeProd · JVM & Spring Boot" dashboard
+- Backend runs in compose (`backend` service, healthy): `/api/ping` returns IST time, readiness has db+redis UP, Prometheus target `backend` is UP, Grafana dashboard has data
+- Backend: Spring Boot 3.5.16, 9 entities matching Flyway V1 (naive base schema), `GlobalExceptionHandler` (ProblemDetail), `DefaultTimeZoneListener`, 4 passing Testcontainers tests
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
-- **No application code yet.** Problems done: **0 / 200**
+- Problems done: **0 / 200**
 
 ## Next step
-**Phase 2: backend skeleton** (see `docs/04-build-plan.md`): Spring Boot 3.5 + Java 21 via Maven wrapper in `backend/`,
-`application.yml` from env (+ `../.env` import), backend JVM gets `-Duser.timezone=${TZ}`, Actuator on 8081, Flyway base schema,
-Dockerfile + `backend` service in compose → `curl localhost:8080/api/ping` works and the Prometheus `backend` target is UP.
-Wait for the user to say "go" before starting.
+**Phase 3: seed data** (`scripts/seed/`, `generate_series` SQL sized by `SEED_*`). Wait for the user to say "go".
 
 ## Decisions made (don't re-discuss)
 | Date | Decision |
@@ -31,12 +29,21 @@ Wait for the user to say "go" before starting.
 | 2026-12-20 | **Timezone IST (`Asia/Kolkata`)** for all containers, DB, JVMs and Grafana (user request) |
 | 2026-12-20 | Images pinned: postgres 17-alpine, redis 7.4-alpine, apache/kafka 3.9.1, kafbat/kafka-ui v1.2.0 (Docker Hub; ghcr pull hung), prometheus v3.5.0, grafana 12.1.0 |
 | 2026-12-20 | `prometheus.yml.tmpl` is rendered with sed at container start (Prometheus has no env support) |
+| 2026-12-20 | **Frontend: Angular 17 strictly + Angular Material (responsive layout) + Bootstrap utilities only** (user rule) |
+| 2026-12-20 | Spring Boot **3.5.16** (start.spring.io only offers 4.x now, so the pom is written by hand; guide snippets are Boot 3 / Jackson 2) |
+| 2026-12-20 | Base schema is **deliberately naive** (no secondary indexes, no unique email, no @Version, IDENTITY ids): problems add those |
+| 2026-12-20 | `spring.cache.type=none` and `open-in-view=false` on main; problems switch things on/off on their branches |
+| 2026-12-20 | User reviews before each commit: **never commit/push without approval** |
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
 - Git Bash rewrites `/opt/...` paths in `docker exec` commands: prefix them with `MSYS_NO_PATHCONV=1`.
 - `.env` can't be `source`d in bash (unquoted spaces in `JAVA_TOOL_OPTIONS`). Don't quote values either:
   Spring's `.env[.properties]` import would keep the quotes. Read values with `grep`, or use `docker compose config`.
+
+- System `JAVA_HOME` = JDK 17, so `./mvnw` fails with "release version 21 not supported". Export JAVA_HOME to the Temurin 21 path first (see AGENT.md rule 3).
+- Tests never call `main()`: anything that must run on every boot goes in `META-INF/spring.factories` (like `DefaultTimeZoneListener`).
+- Windows' JVM zone id is `Asia/Calcutta`; we force `Asia/Kolkata` from `TZ`.
 
 ## Environment facts
 - Windows 11, VS Code, Git Bash + PowerShell. Docker 29 + Compose v5 running.
@@ -46,6 +53,9 @@ Wait for the user to say "go" before starting.
 - (none)
 
 ## Session log
+- **2026-12-20**: Phase 2 built, reviewed by the user, committed and pushed. Hand-written pom (Boot 3.5.16), application.yml from env, Flyway V1, entities and repos,
+  ProblemDetail handler, ping, Dockerfile (layered, non-root, 305 MB), compose `backend` service. Tests caught 2 bugs (TZ in tests, 404→500), both fixed.
+  Recorded the frontend rule: Angular 17 + Material + Bootstrap utilities.
 - **2026-12-20**: Phase 1 done. Switched TZ to IST, wrote `docker-compose.yml`, Prometheus template, Grafana provisioning and dashboard,
   `.gitattributes`. Verified health, a Kafka produce/consume round-trip, Redis policy, the Grafana datasource and IST. git init, created the public GitHub repo, pushed.
 - **2026-12-20**: Read the 200-problem guide and tracker. Created docs (`docs/00–06`), copied the guide and tracker to

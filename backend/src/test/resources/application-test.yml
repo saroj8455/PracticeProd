@@ -1,0 +1,15 @@
+# Tests reuse the committed template so they also run where the real .env doesn't exist (e.g. CI).
+# The database comes from Testcontainers (@ServiceConnection), not from these values.
+spring:
+  config:
+    import: optional:file:../.env.example[.properties]
+# No Redis container in this test: drop redis from readiness instead of failing the context
+management:
+  health:
+    redis:
+      enabled: false
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState,db

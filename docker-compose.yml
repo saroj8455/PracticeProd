@@ -127,6 +127,38 @@ services:
       timeout: 5s
       retries: 10
 
+  backend:
+    <<: *common
+    build:
+      context: ./backend
+    image: ${COMPOSE_PROJECT_NAME}-backend:local
+    env_file: .env
+    environment:
+      # Only the hostnames differ inside Docker; everything else comes from .env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS} -Duser.timezone=${TZ}
+    mem_limit: ${APP_MEMORY_LIMIT}
+    ports:
+      - "${APP_PORT}:${APP_PORT}"
+      - "${MANAGEMENT_PORT}:${MANAGEMENT_PORT}"
+    volumes:
+      - backend-dumps:/dumps
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:${MANAGEMENT_PORT}/actuator/health/readiness > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
   grafana:
     <<: *common
     image: ${GRAFANA_IMAGE}
@@ -158,3 +190,4 @@ volumes:
   kafka-data:
   prometheus-data:
   grafana-data:
+  backend-dumps:

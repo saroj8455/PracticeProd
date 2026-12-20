@@ -1,0 +1,89 @@
+# All values come from the root .env:
+#  - in Docker: as container environment variables (docker-compose.yml)
+#  - from the IDE / ./mvnw: imported below (working dir = backend/ or repo root)
+# OS environment variables always win over the imported file.
+spring:
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:./.env[.properties]
+  application:
+    name: ${APP_NAME}
+  # active profile: SPRING_PROFILES_ACTIVE env var (read natively by Spring Boot)
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      pool-name: practiceprod-pool
+      maximum-pool-size: ${DB_POOL_MAX_SIZE}
+
+  jpa:
+    open-in-view: false          # P065: keep SQL inside the service layer
+    hibernate:
+      ddl-auto: validate         # schema is owned by Flyway
+    # JVM default zone = ${TZ} (IST), set in PracticeProdApplication; columns are timestamptz
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      repositories:
+        enabled: false           # JPA repositories only; avoids Redis repo scanning noise
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
+
+  cache:
+    type: none                   # problems turn caching on explicitly (P141–P150)
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+  jackson:
+    time-zone: ${TZ}
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${APP_PORT}
+  shutdown: graceful
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT}     # separate port, never exposed publicly (P100)
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+      group:
+        readiness:
+          include: readinessState,db,redis
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+  metrics:
+    tags:
+      application: ${APP_NAME}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+info:
+  app:
+    name: ${APP_NAME}
+    timezone: ${TZ}
+
+logging:
+  level:
+    com.practiceprod: ${LOG_LEVEL_APP}

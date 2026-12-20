@@ -4,7 +4,7 @@
 > Don't re-plan what's already decided. Continue from `memory.md` → "Next step".
 
 ## 1. What this project is
-A Dockerized **Java 21 + Spring Boot 3.5 + Angular** base project for practising **200 real prod/dev problems**
+A Dockerized **Java 21 + Spring Boot 3.5 + Angular 17** base project for practising **200 real prod/dev problems**
 (P001–P200). For each problem: build it broken → measure → fix → measure → record the numbers.
 - Problem definitions: `docs/reference/practice-guide.md` (search `### P061`)
 - Progress tracker: `docs/reference/practice-tracker.csv`
@@ -14,7 +14,8 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular** base project for practising
 1. **Config only from the root `.env`.** Never hard-code ports, hosts, users or passwords in compose, `application.yml`,
    Dockerfiles or Angular. Add any new variable to `.env` **and** `.env.example` **and** `docs/03-environment-variables.md`.
 2. **Everything runs in Docker** (`docker compose up -d`). The IDE run path must also work (Spring imports `../.env`).
-3. **Maven = `./mvnw`** (Maven isn't installed globally). Java 21 is installed (Temurin).
+3. **Maven = `./mvnw`** (Maven isn't installed globally). The system `JAVA_HOME` points to **JDK 17**, so for local builds run
+   `export JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-21.0.13.9-hotspot"` first (Git Bash). Docker builds are unaffected.
 4. **One package per problem**: `backend/src/main/java/com/practiceprod/problems/pNNN/`, endpoints `/api/problems/pNNN/**`.
    Angular: `frontend/src/app/problems/pNNN/`. Don't change shared `domain/` code to make a problem's bug happen.
 5. **Branches:** `pNNN-<slug>-broken` from `main`, then `pNNN-<slug>-fixed` from it. Never merge problem branches into `main`.
@@ -23,7 +24,9 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular** base project for practising
 7. **Measure.** No fix is "done" without before/after numbers (see `docs/06-measurement-toolkit.md`).
 8. **After finishing any step, update `memory.md`** (state, next step, session log line). Tick boxes in `docs/04-build-plan.md`.
 9. Commit only when the user asks. Never commit `.env`.
-10. The user is on **Windows** (PowerShell / Git Bash). Docker Desktop is running. Paths in docs use forward slashes.
+10. **Frontend = Angular 17 only** (don't upgrade), **Angular Material** for components and the responsive layout,
+    **Bootstrap utilities only** (no Bootstrap components, grid or JS). Build with Node 20 (local Node 26 is unsupported by Angular 17).
+11. The user is on **Windows** (PowerShell / Git Bash). Docker Desktop is running. Paths in docs use forward slashes.
 
 ## 3. Conventions
 - Java package root: `com.practiceprod`. Constructor injection, records for DTOs, no entities returned from controllers
@@ -51,7 +54,8 @@ docker compose up -d --build backend # rebuild the backend after code changes
 docker compose ps                    # health status
 docker compose logs -f backend
 docker compose down                  # stop (keeps volumes); add -v to wipe data
-cd backend && ./mvnw test            # tests (Testcontainers)
+cd backend && ./mvnw test            # tests (Testcontainers; needs JAVA_HOME=JDK 21, see rule 3)
+curl localhost:8080/api/ping         # smoke check
 ```
 
 ## 6. Where to find things

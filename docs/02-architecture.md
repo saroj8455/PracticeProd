@@ -4,16 +4,22 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language | Java 21 (Temurin) | Virtual threads are available for P059, P152, P153 |
-| Framework | Spring Boot 3.5.x | Web, Data JPA, Actuator, Validation, Data Redis, Kafka, Cache |
+| Language | Java 21 (Temurin), **JVM time zone = `TZ` (Asia/Kolkata)** | Virtual threads are available for P059, P152, P153 |
+| Framework | Spring Boot **3.5.16** | Web, Data JPA, Actuator, Validation, Data Redis, Kafka, Cache |
 | Build | Maven via **Maven Wrapper** (`mvnw`) | Maven isn't installed globally, so always use `./mvnw` |
 | DB | PostgreSQL 17 | Flyway for migrations |
 | Cache | Redis 7.4 | Spring Cache + RedisTemplate |
 | Messaging | Apache Kafka 3.9 (KRaft) | + Kafka UI |
 | Metrics | Micrometer → Prometheus → Grafana | Actuator on its own port (8081) |
-| Frontend | Angular (latest, standalone components, signals) | Served by Nginx in Docker |
+| Frontend | **Angular 17** (standalone, signals, `@if/@for`, `@defer`) + **Angular Material 17** + **Bootstrap 5 utilities only** | Built with Node 20, served by Nginx in Docker |
 | Load tests | k6 (run through Docker: `grafana/k6`) | Scripts in `load-tests/` |
 | Containers | Docker Compose v2 | One root `docker-compose.yml` |
+
+**Frontend rule (user decision, strict):** **Angular 17** exactly (not newer), **Angular Material** (+ CDK) for all
+components and the responsive layout (toolbar, sidenav, `BreakpointObserver`), and **Bootstrap for utility classes
+only** (`bootstrap-utilities.min.css`: spacing, flex, display, text). No full Bootstrap CSS or JS, no Bootstrap
+components or grid. Angular 17 needs **Node 18.13+/20.x**, and the local Node is 26 (unsupported), so build in Docker with
+`node:20-alpine` and scaffold with `npx @angular/cli@17` under Node 20.
 
 ## Target repository layout
 
