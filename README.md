@@ -9,16 +9,17 @@ build each problem broken, measure it, fix it, measure again.
 - Current status: [memory.md](memory.md)
 
 ## Quick start
-Infra (Postgres, Redis, Kafka, Kafka UI, Prometheus, Grafana) is ready. The backend comes in Phase 2. All containers run in **IST**.
+The full stack (Angular app, Spring Boot API, Postgres, Redis, Kafka, monitoring, pgAdmin) runs in Docker. All containers run in **IST**.
 ```bash
 cp .env.example .env      # then set passwords
-docker compose up -d
+docker compose up -d                   # whole stack
+docker compose run --rm seed          # load 1M orders (~40 s)
 ```
 | URL | What |
 |---|---|
+| **http://localhost:4200** | **Angular app** (dashboard, orders) |
 | http://localhost:8080/api | Backend API |
 | http://localhost:8081/actuator/health | Health |
-| http://localhost:4200 | Angular app |
 | http://localhost:3000 | Grafana |
 | http://localhost:9090 | Prometheus |
 | http://localhost:8090 | Kafka UI |

@@ -39,6 +39,15 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular 17** base project for practis
   adds its own `scripts/seed/pNNN.sql` on its branch; don't change the base seed shape (other problems' numbers depend on it).
 - Problem write-up: `docs/problems/pNNN.md` (template in `docs/05-problem-workflow.md`).
 
+## 3b. Frontend conventions
+- Angular 17 standalone components + signals; pages lazy-loaded in `app.routes.ts`; API calls only through `core/api.service.ts`.
+- Phone/desktop switch: `isHandsetSignal()` from `core/layout.ts` (don't duplicate BreakpointObserver code).
+- Material components for UI, Bootstrap **utility classes** for spacing/flex/text. Component styles stay under 2 KB (budget).
+- Never install or run Angular with the local Node 26. Use Docker:
+  `docker run --rm -v "<repo>/frontend:/app" -v practiceprod_frontend-node-modules:/app/node_modules -w /app node:20-alpine npx ng build`
+  (Git Bash: prefix with `MSYS_NO_PATHCONV=1`). Unit tests: same, with `apk add chromium`, `CHROME_BIN=/usr/bin/chromium-browser`, `npm run test:ci`.
+- Don't switch the user's global Node with nvm.
+
 ## 4. Ports (from `.env`)
 | Service | Port | | Service | Port |
 |---|---|---|---|---|
@@ -57,6 +66,8 @@ docker compose logs -f backend
 docker compose down                  # stop (keeps volumes); add -v to wipe data
 cd backend && ./mvnw test            # tests (Testcontainers; needs JAVA_HOME=JDK 21, see rule 3)
 curl localhost:8080/api/ping         # smoke check
+docker compose up -d --build frontend # rebuild the Angular app (Node 20 inside Docker)
+(cd scripts/e2e && npm install && npm test)   # UI smoke test, 24 checks: run before handing work back
 docker compose run --rm seed         # DESTRUCTIVE: truncate + reseed (~40 s, 1M orders); needs backend started once (Flyway)
 docker compose run --rm -e SEED_ORDERS=100000 seed   # smaller run
 ```

@@ -1,0 +1,7 @@
+.status-filter { width: 220px; }
+.progress-slot { height: 4px; }
+.table-scroll { overflow-x: auto; }
+.clickable { cursor: pointer; }
+.clickable:hover { background: rgba(0, 0, 0, .04); }
+.muted { color: rgba(0, 0, 0, .6); }
+.compact .mat-mdc-header-cell, .compact .mat-mdc-cell { padding: 0 8px; }

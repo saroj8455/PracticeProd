@@ -188,6 +188,24 @@ services:
       retries: 12
       start_period: 40s
 
+  # Angular 17 SPA served by Nginx; /api is proxied to the backend (same origin, no CORS)
+  frontend:
+    <<: *common
+    build:
+      context: ./frontend
+    image: ${COMPOSE_PROJECT_NAME}-frontend:local
+    environment:
+      TZ: ${TZ}
+      APP_NAME: ${APP_NAME}
+      API_BASE_URL: ${API_BASE_URL}
+      APP_PORT: ${APP_PORT}
+      BACKEND_HOST: backend
+    ports:
+      - "${FRONTEND_PORT}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
   # One-shot tool, not started by `up`:  docker compose run --rm seed
   seed:
     image: ${POSTGRES_IMAGE}

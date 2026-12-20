@@ -1,0 +1,88 @@
+<div class="d-flex align-items-center gap-2 mb-3">
+  <a mat-icon-button routerLink="/orders" aria-label="Back to orders"><mat-icon>arrow_back</mat-icon></a>
+  <h1 class="mat-headline-small m-0">Order #{{ id() }}</h1>
+  @if (order(); as o) { <app-status-chip class="ms-2" [status]="o.status" /> }
+</div>
+
+@if (loading()) { <mat-progress-bar mode="indeterminate" class="mb-3" /> }
+
+@if (error(); as message) {
+  <mat-card><mat-card-content class="d-flex align-items-center gap-2 py-3">
+    <mat-icon color="warn">error</mat-icon><span class="flex-grow-1">{{ message }}</span>
+    <a mat-button color="primary" routerLink="/orders">All orders</a>
+  </mat-card-content></mat-card>
+}
+
+@if (order(); as o) {
+  <div class="detail-grid mb-3">
+    <mat-card>
+      <mat-card-header><mat-card-title>Summary</mat-card-title></mat-card-header>
+      <mat-card-content class="pt-2">
+        <dl class="kv m-0">
+          <dt>Total</dt><dd class="fw-semibold">{{ o.total | currency }}</dd>
+          <dt>Placed</dt><dd>{{ o.createdAt | date }} IST</dd>
+          <dt>Updated</dt><dd>{{ o.updatedAt | date }} IST</dd>
+          <dt>Items</dt><dd>{{ o.items.length }}</dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+    <mat-card>
+      <mat-card-header><mat-card-title>Customer</mat-card-title></mat-card-header>
+      <mat-card-content class="pt-2">
+        <dl class="kv m-0">
+          <dt>Name</dt><dd>{{ o.customer.name }}</dd>
+          <dt>Email</dt><dd class="text-break">{{ o.customer.email }}</dd>
+          <dt>Phone</dt><dd>{{ o.customer.phone }}</dd>
+          <dt>City</dt><dd>{{ o.customer.city }}, {{ o.customer.state }}</dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <mat-card class="mb-3 overflow-hidden">
+    <mat-card-header><mat-card-title>Items</mat-card-title></mat-card-header>
+    <div class="table-scroll">
+      <table mat-table [dataSource]="o.items" class="w-100">
+        <ng-container matColumnDef="product">
+          <th mat-header-cell *matHeaderCellDef>Product</th>
+          <td mat-cell *matCellDef="let i">
+            <div>{{ i.productName }}</div><div class="small sku">{{ i.sku }}</div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="quantity">
+          <th mat-header-cell *matHeaderCellDef class="text-end">Qty</th>
+          <td mat-cell *matCellDef="let i" class="text-end">{{ i.quantity }}</td>
+        </ng-container>
+        <ng-container matColumnDef="unitPrice">
+          <th mat-header-cell *matHeaderCellDef class="text-end">Unit price</th>
+          <td mat-cell *matCellDef="let i" class="text-end text-nowrap">{{ i.unitPrice | currency }}</td>
+        </ng-container>
+        <ng-container matColumnDef="lineTotal">
+          <th mat-header-cell *matHeaderCellDef class="text-end">Line total</th>
+          <td mat-cell *matCellDef="let i" class="text-end text-nowrap">{{ i.lineTotal | currency }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="itemColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: itemColumns()"></tr>
+      </table>
+    </div>
+  </mat-card>
+
+  <mat-card>
+    <mat-card-header><mat-card-title>Payments</mat-card-title></mat-card-header>
+    <mat-card-content class="pt-2">
+      @for (p of o.payments; track p.id) {
+        <div class="d-flex flex-wrap align-items-center gap-3 py-2">
+          <mat-icon>payments</mat-icon>
+          <span class="fw-semibold">{{ p.method.replace('_', ' ') }}</span>
+          <app-status-chip [status]="p.status" />
+          <span>{{ p.amount | currency }}</span>
+          <span class="small sku">{{ p.paymentRef }}</span>
+          <span class="small sku ms-auto">{{ p.createdAt | date }}</span>
+        </div>
+        <mat-divider />
+      } @empty {
+        <p class="m-0 py-2 sku">No payment yet.</p>
+      }
+    </mat-card-content>
+  </mat-card>
+}

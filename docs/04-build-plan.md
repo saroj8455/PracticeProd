@@ -34,21 +34,24 @@ Build the base **once**, in phases. Each phase ends with a check you can see wor
 - Result (defaults): 1M orders, 2.5M items, 950k payments, 100k customers/users, 50k products, 500k audit rows, ~700 MB, **38 s**
 - **Done when:** `select count(*) from orders` ≈ `SEED_ORDERS`; the seed run takes under ~2 min.
 
-## Phase 4 · Load testing & profiling tools
+## Phase 4 · Load testing & profiling tools (next)
 - [ ] `load-tests/smoke.js` k6 script; run with `docker run --rm -i --network practiceprod_default grafana/k6 run - < load-tests/smoke.js`
 - [ ] (optional) k6 → Prometheus remote write so k6 results appear in Grafana
 - [ ] Note how to attach VisualVM/JMC to the container (JMX port, profile `jmx`)
 - **Done when:** a k6 smoke test runs and its latency shows in Grafana.
 
-## Phase 5 · Frontend skeleton
-- [ ] **Angular 17** app in `frontend/` (standalone, signals, routing, HttpClient, interceptor), scaffolded with `npx @angular/cli@17` on Node 20
-- [ ] **Angular Material 17** for components and the responsive layout (toolbar + sidenav, `BreakpointObserver`)
-- [ ] **Bootstrap 5 utilities only** (`bootstrap/dist/css/bootstrap-utilities.min.css`), no full Bootstrap CSS/JS
-- [ ] `API_BASE_URL` comes from runtime `env.js` (from `.env`)
-- [ ] `frontend/Dockerfile` (`node:20-alpine` build → nginx), with deep-link fallback NOT yet configured (that's P195)
-- [ ] One page that lists orders from the backend
-- **Done when:** `localhost:4200` shows orders from the API.
-
+## Phase 5 · Frontend ✅ (done before Phase 4, user's choice)
+- [x] Read API for the UI: `GET /api/orders` (paged, `status` filter, allow-listed `sort`, size capped at 100),
+      `GET /api/orders/{id}`, `GET /api/dashboard/stats`; 7 MockMvc + Testcontainers contract tests
+- [x] **Angular 17.3** app in `frontend/` (standalone, signals, `@if/@for`, lazy routes), built with Node 20 in Docker
+- [x] **Angular Material 17** responsive shell (toolbar + sidenav: side on desktop, overlay on phones) + pages:
+      Dashboard, Orders (server-side paging/sorting/filtering, state in the URL), Order detail, System, 404
+- [x] **Bootstrap 5 utilities only** (`bootstrap-utilities.min.css`)
+- [x] `en-IN` locale (₹ with lakh grouping), dates shown in `TZ` (IST) via runtime `env.js`
+- [x] `frontend/Dockerfile` (`node:20-alpine` build → `nginx:1.27-alpine`); Nginx proxies `/api` → backend (same origin, no CORS),
+      SPA deep-link fallback, `no-cache` index/env.js + immutable hashed assets, gzip, dynamic DNS for the backend
+- [x] Tests: 9 Karma unit tests (headless Chromium in Docker) + `scripts/e2e` UI smoke test (24 checks, desktop + phone)
+- **Done:** `localhost:4200` shows live data from 1M orders; full cold restart → all healthy; 24/24 e2e
 ## Phase 6 · Practice loop starts
 - [ ] Tag `main` as `base-v1`
 - [ ] Start with **P001** and follow [05-problem-workflow.md](05-problem-workflow.md)

@@ -4,17 +4,19 @@
 > fix this file.
 
 ## Current state
-- **Phase 0** ✅ · **Phase 1** (git + Docker infra) ✅ · **Phase 2** (backend skeleton) ✅ pushed · **Phase 3** (seed data) ✅ + **pgAdmin** added: built, verified, reviewed and pushed 2026-12-20
+- **Phase 0** ✅ · **Phase 1** (git + Docker infra) ✅ · **Phase 2** (backend skeleton) ✅ pushed · **Phase 3** (seed + pgAdmin) ✅ pushed · **Phase 5** (frontend, done BEFORE Phase 4 at the user's request) ✅ built, verified, reviewed and pushed 2026-12-20
 - Core stack runs: postgres, redis, kafka (KRaft), kafka-ui, prometheus, grafana: all healthy, all from `.env`
 - Timezone **IST (Asia/Kolkata)** verified in Postgres (`show timezone`), container `date`, Kafka JVM
 - Backend runs in compose (`backend` service, healthy): `/api/ping` returns IST time, readiness has db+redis UP, Prometheus target `backend` is UP, Grafana dashboard has data
 - Backend: Spring Boot 3.5.16, 9 entities matching Flyway V1 (naive base schema), `GlobalExceptionHandler` (ProblemDetail), `DefaultTimeZoneListener`, 4 passing Testcontainers tests
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
 - DB is seeded (defaults): 1M orders (skewed: customer 1 has 21,647), 2.5M order_items, 949,863 payments, 100k customers, 100,001 users (incl. admin@example.com), 50k products (1 KB description), 1,220 categories (3 levels), 500k audit_log; ~700 MB; seed takes 38 s
+- Frontend live at http://localhost:4200 (Angular 17.3 + Material 17.3 + Bootstrap 5.3 utilities), Nginx proxies `/api`. Read API: `/api/orders`, `/api/orders/{id}`, `/api/dashboard/stats`
+- Tests: backend 11 (Testcontainers), frontend 9 unit (Karma in Docker), `scripts/e2e` UI smoke 24/24 (desktop + phone)
 - Problems done: **0 / 200**
 
 ## Next step
-**Phase 4: load testing & profiling tools** (k6 smoke script via Docker, optional k6 → Prometheus, JMX/VisualVM access). Wait for "go".
+**Phase 4: load testing & profiling** (k6 smoke via Docker, optional k6 → Prometheus, JMX/VisualVM). Then Phase 6 (tag `base-v1`, start P001). Wait for "go".
 
 ## Decisions made (don't re-discuss)
 | Date | Decision |
@@ -37,6 +39,12 @@
 | 2026-12-20 | User reviews before each commit: **never commit/push without approval** |
 | 2026-12-20 | Seed = plain SQL run by a one-shot compose service `seed` (profile `tools`), not Flyway (tests must stay empty). Truncates first; fixed `setseed` for repeatable data; FK triggers off during seed (`session_replication_role=replica`, 244 s → 38 s) + orphan check at the end |
 | 2026-12-20 | **pgAdmin 9.20** in the core stack on :5050 (user request). Server + pgpass generated from `.env` by `infra/pgadmin/entrypoint.sh`; re-imported on every start |
+| 2026-12-20 | **Phase order changed: frontend (5) before load testing (4)** (user request) |
+| 2026-12-20 | Browser calls `/api` on the frontend origin; **Nginx proxies to the backend** (no CORS in base; P097 adds a cross-origin setup on its branch) |
+| 2026-12-20 | Base Nginx already has the SPA fallback (P195) and correct cache headers (P196): those problem branches remove them to reproduce the bug |
+| 2026-12-20 | Base app code is written correctly (projections, allow-listed sort, page cap 100, ProblemDetail); bugs live only on problem branches |
+| 2026-12-20 | Angular built/tested only in Docker (`node:20-alpine`, `node_modules` in volume `practiceprod_frontend-node-modules`); user's global Node/nvm untouched |
+| 2026-12-20 | Phone layout: orders table = #(+customer), status, total; detail items hide unit price |
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
@@ -52,6 +60,11 @@
 
 - pgAdmin 9 resolves `PassFile` **relative to the user's storage dir** (`/var/lib/pgadmin/storage/<email @→_>/`), not as an absolute path. Absolute path → "fe_sendauth: no password supplied".
 
+- Busybox `wget localhost` resolves to `::1`; Nginx listens on IPv4 only, so healthchecks must use `127.0.0.1`.
+- Headless Chrome `--window-size` can't go below ~500 px (screenshots get clipped). For phone checks use puppeteer viewport emulation (`scripts/e2e`).
+- Angular 17: an `as` alias is only allowed on the primary `@if`, not on `@else if`.
+- Nginx `proxy_pass` uses a variable + `resolver 127.0.0.11`, so a recreated backend (new IP) works without restarting the frontend.
+
 ## Environment facts
 - Windows 11, VS Code, Git Bash + PowerShell. Docker 29 + Compose v5 running.
 - Java 21.0.13 Temurin ✅ · Node 26 ✅ · Angular CLI installed ✅ · Maven ❌ (use wrapper)
@@ -60,6 +73,9 @@
 - (none)
 
 ## Session log
+- **2026-12-20**: Phase 5 (frontend) built, reviewed and pushed. Read API + 7 tests; Angular 17 app; Nginx image; compose `frontend`.
+  Bugs found and fixed while verifying: toolbar shrinking on long pages, phone table cutting off Total, frontend healthcheck (IPv6 localhost).
+  Verified: cold restart all healthy, 24/24 e2e, backend recreate without frontend restart, 11 backend tests, 9 unit tests.
 - **2026-12-20**: Added pgAdmin (user asked for browser access to the DB). Verified through its API: login OK, server connects without a prompt, sees `practiceprod`.
 - **2026-12-20**: Phase 3 built, reviewed and pushed: `scripts/seed/seed.sql` + `run-seed.sh`, compose `seed` service, `SEED_AUDIT_LOGS`/`SEED_RANDOM` in env.
   First full run 244 s; disabling FK triggers brought it to 38 s. Verified repeatability, IST timestamps, no orphans.

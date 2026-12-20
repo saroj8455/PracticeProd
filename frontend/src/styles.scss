@@ -1,0 +1,22 @@
+// Angular Material 17 theme (M2 API). Bootstrap is loaded as UTILITIES ONLY (see angular.json).
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+$primary: mat.define-palette(mat.$indigo-palette, 600);
+$accent: mat.define-palette(mat.$teal-palette, A400);
+$warn: mat.define-palette(mat.$red-palette);
+
+$theme: mat.define-light-theme((
+  color: (primary: $primary, accent: $accent, warn: $warn),
+  typography: mat.define-typography-config(),
+  density: 0,
+));
+
+@include mat.all-component-themes($theme);
+@include mat.typography-hierarchy($theme);
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; background: #f5f6fa; }
+
+.snack-error { --mdc-snackbar-container-color: #b71c1c; --mdc-snackbar-supporting-text-color: #fff; }

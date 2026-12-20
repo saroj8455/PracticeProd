@@ -1,0 +1,41 @@
+# Template: ${BACKEND_HOST} and ${APP_PORT} are filled from env at start-up (nginx image envsubst).
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    gzip on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Docker DNS + variable upstream: re-resolves the backend, so a restarted/recreated
+    # backend container (new IP) doesn't leave Nginx returning 502 until it restarts.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $backend http://${BACKEND_HOST}:${APP_PORT};
+
+    # API: same origin for the browser, so no CORS needed
+    location /api/ {
+        proxy_pass $backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+
+    # never cache the entry points (P196)
+    location = /index.html     { add_header Cache-Control "no-cache"; }
+    location = /assets/env.js  { add_header Cache-Control "no-cache"; }
+
+    # hashed build files never change: cache for a year
+    location ~* "-[A-Z0-9]{8}\.(js|css)$" {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # SPA deep links (/orders/42) fall back to index.html (P195)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

@@ -1,0 +1,53 @@
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="mat-headline-small m-0">Dashboard</h1>
+  <button mat-stroked-button (click)="load()" [disabled]="loading()">
+    <mat-icon>refresh</mat-icon> Refresh
+  </button>
+</div>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" class="mb-3" />
+}
+
+@if (error(); as message) {
+  <mat-card class="mb-3"><mat-card-content class="d-flex align-items-center gap-2 py-3">
+    <mat-icon color="warn">error</mat-icon><span class="flex-grow-1">{{ message }}</span>
+    <button mat-button color="primary" (click)="load()">Retry</button>
+  </mat-card-content></mat-card>
+}
+
+@if (stats(); as s) {
+  <div class="kpi-grid mb-4">
+    <mat-card class="kpi"><mat-card-content>
+      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>receipt_long</mat-icon> Orders</div>
+      <div class="kpi-value">{{ s.orders | number }}</div>
+    </mat-card-content></mat-card>
+    <mat-card class="kpi"><mat-card-content>
+      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>currency_rupee</mat-icon> Revenue (paid)</div>
+      <div class="kpi-value">{{ s.revenue | currency:'INR':'symbol':'1.0-0' }}</div>
+    </mat-card-content></mat-card>
+    <mat-card class="kpi"><mat-card-content>
+      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>group</mat-icon> Customers</div>
+      <div class="kpi-value">{{ s.customers | number }}</div>
+    </mat-card-content></mat-card>
+    <mat-card class="kpi"><mat-card-content>
+      <div class="d-flex align-items-center gap-2 kpi-label"><mat-icon>inventory_2</mat-icon> Products</div>
+      <div class="kpi-value">{{ s.products | number }}</div>
+    </mat-card-content></mat-card>
+  </div>
+
+  <mat-card>
+    <mat-card-header><mat-card-title>Orders by status</mat-card-title></mat-card-header>
+    <mat-card-content class="pt-3">
+      @for (row of breakdown(); track row.status) {
+        <a class="status-row d-flex align-items-center gap-3 py-2 text-decoration-none"
+           [routerLink]="['/orders']" [queryParams]="{ status: row.status }">
+          <span class="status-col"><app-status-chip [status]="row.status" /></span>
+          <mat-progress-bar class="flex-grow-1" mode="determinate" [value]="row.share * 100" />
+          <span class="count-col text-end">{{ row.count | number }}</span>
+          <span class="share-col text-end d-none d-sm-inline">{{ row.share | percent:'1.1-1' }}</span>
+        </a>
+      }
+    </mat-card-content>
+  </mat-card>
+}

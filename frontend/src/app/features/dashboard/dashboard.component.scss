@@ -1,0 +1,8 @@
+.kpi-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.kpi-label { color: rgba(0, 0, 0, .6); }
+.kpi-value { font-size: 1.75rem; font-weight: 500; margin-top: 8px; }
+.status-row { color: inherit; border-radius: 4px; }
+.status-row:hover { background: rgba(0, 0, 0, .04); }
+.status-col { width: 140px; }
+.count-col { width: 90px; }
+.share-col { width: 60px; color: rgba(0, 0, 0, .6); }

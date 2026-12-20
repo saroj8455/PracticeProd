@@ -1,0 +1,30 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { APP_ENV } from './env';
+import { DashboardStats, OrderDetail, OrderQuery, OrderSummary, PageResponse, Ping } from './api.models';
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly base = APP_ENV.apiBaseUrl.replace(/\/$/, '');
+
+  ping(): Observable<Ping> {
+    return this.http.get<Ping>(`${this.base}/ping`);
+  }
+
+  dashboardStats(): Observable<DashboardStats> {
+    return this.http.get<DashboardStats>(`${this.base}/dashboard/stats`);
+  }
+
+  orders(q: OrderQuery): Observable<PageResponse<OrderSummary>> {
+    let params = new HttpParams()
+      .set('page', q.page).set('size', q.size).set('sort', q.sort).set('direction', q.direction);
+    if (q.status) params = params.set('status', q.status);
+    return this.http.get<PageResponse<OrderSummary>>(`${this.base}/orders`, { params });
+  }
+
+  order(id: number): Observable<OrderDetail> {
+    return this.http.get<OrderDetail>(`${this.base}/orders/${id}`);
+  }
+}

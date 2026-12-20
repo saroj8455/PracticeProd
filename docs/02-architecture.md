@@ -38,15 +38,25 @@ PracticeProd/
 │   └── src/main/java/com/practiceprod/
 │       ├── PracticeProdApplication.java
 │       ├── common/         # config, error handling, shared utils
+│       ├── api/            # read API used by the Angular app (orders, dashboard)
 │       ├── domain/         # base shop domain: customer, product, category, order, payment…
 │       └── problems/       # ONE package per problem: p001/, p061/ …
 │           └── p061/       # controller + service, endpoints under /api/problems/p061/**
-├── frontend/               # Angular app (+ Dockerfile, nginx.conf)
+├── frontend/               # Angular 17 + Material app
+│   ├── Dockerfile          # node:20 build → nginx (runtime env.js, /api proxy)
+│   ├── docker/             # nginx template + env.js writer (run at container start)
+│   └── src/app/
+│       ├── core/           # env.ts, api.service.ts, api.models.ts, error.interceptor.ts, layout.ts
+│       ├── layout/         # shell (toolbar + responsive sidenav)
+│       ├── shared/         # status-chip
+│       ├── features/       # dashboard, orders (list + detail), system, not-found
+│       └── problems/       # pNNN/ for frontend problems (P191–P200), on problem branches only
 ├── infra/
 │   ├── prometheus/prometheus.yml
 │   └── grafana/provisioning/{datasources,dashboards}/
 ├── scripts/
-│   └── seed/               # SQL / Java seeding of 100k–1M rows
+│   ├── seed/               # SQL seeding of 100k–1M rows (docker compose run --rm seed)
+│   └── e2e/                # UI smoke test (puppeteer-core + local Chrome)
 ├── load-tests/             # k6 scripts, one per problem: p061.js …
 └── docs/                   # this folder
 ```
@@ -66,12 +76,25 @@ Seeded with 100k–1M rows (see `.env` `SEED_*`).
 ## Runtime topology (core stack)
 
 ```
- Browser ──► frontend (nginx :4200) ──► backend (:8080 /api)
+ Browser ──► frontend (nginx :4200) ── /api/* proxied ──► backend (:8080 /api)
                                          │  actuator :8081 ◄── prometheus (:9090) ◄── grafana (:3000)
                                          ├──► postgres (:5432) ◄── pgadmin (:5050)
                                          ├──► redis (:6379)
                                          └──► kafka (:19092 in docker / :9092 from host) ◄── kafka-ui (:8090)
 ```
+
+## Base API (used by the Angular app)
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/ping` | status, app, timezone, server time (IST) |
+| `GET /api/dashboard/stats` | counts + revenue + orders by status (one SQL GROUP BY) |
+| `GET /api/orders?status=&page=&size=&sort=&direction=` | `sort` ∈ id, createdAt, total, status (allow-list → 400 otherwise); size capped at 100 |
+| `GET /api/orders/{id}` | customer, items, payments; 404 ProblemDetail if missing |
+
+The base app is written **correctly** (DTO projections, no N+1, allow-listed sort, page cap). Problem branches add the
+bugs in `problems/pNNN`. Known slow spot: order detail ~0.5 s, because the naive schema has no index on
+`order_item.order_id` / `payment.order_id`. That's left on purpose for **P066**.
 
 ## Hostnames: in Docker vs from the IDE
 

@@ -1,0 +1,6 @@
+.detail-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.kv { display: grid; grid-template-columns: 90px 1fr; row-gap: 8px; }
+.kv dt { color: rgba(0, 0, 0, .6); font-weight: 400; }
+.kv dd { margin: 0; }
+.sku { color: rgba(0, 0, 0, .6); }
+.table-scroll { overflow-x: auto; }

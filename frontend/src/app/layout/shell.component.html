@@ -1,0 +1,36 @@
+<mat-sidenav-container class="h-100">
+  <mat-sidenav #sidenav class="app-sidenav"
+               [mode]="isHandset() ? 'over' : 'side'"
+               [opened]="!isHandset()"
+               [attr.role]="isHandset() ? 'dialog' : 'navigation'">
+    <div class="d-flex align-items-center gap-2 px-3 py-3 brand">
+      <mat-icon>bug_report</mat-icon>
+      <span class="fw-semibold">PracticeProd</span>
+    </div>
+    <mat-nav-list>
+      @for (item of nav; track item.path) {
+        <a mat-list-item [routerLink]="item.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="d-flex flex-column">
+    <mat-toolbar color="primary" class="app-toolbar flex-shrink-0">
+      @if (isHandset()) {
+        <button mat-icon-button aria-label="Open menu" (click)="sidenav.toggle()">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <span>200 Prod &amp; Dev Problems</span>
+      <span class="flex-grow-1"></span>
+      <span class="small opacity-75 d-none d-sm-inline">Java 21 · Spring Boot 3 · Angular 17</span>
+    </mat-toolbar>
+
+    <main class="flex-grow-1 p-3 p-md-4">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

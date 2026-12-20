@@ -31,7 +31,8 @@ only **reference** variables.
 | `KAFKA_*` | kafka, kafka-ui, backend | Image, host bootstrap, external port, KRaft cluster id, UI port |
 | `PGADMIN_IMAGE`, `PGADMIN_PORT`, `PGADMIN_EMAIL`, `PGADMIN_PASSWORD` | pgadmin | Image, port, web login (the email must look like a real address) |
 | `PROMETHEUS_*`, `GRAFANA_*` | observability | Images, ports, Grafana admin login |
-| `FRONTEND_PORT`, `API_BASE_URL` | frontend | Angular port, API URL the browser calls |
+| `FRONTEND_PORT` | frontend | Host port of the Nginx container serving the Angular app |
+| `API_BASE_URL` | frontend | Path the **browser** calls: `/api` (same origin; Nginx proxies it to `backend:${APP_PORT}`). Written to `assets/env.js` at container start |
 | `SEED_CUSTOMERS`, `SEED_PRODUCTS`, `SEED_ORDERS`, `SEED_AUDIT_LOGS` | seed | Row counts (override per run: `docker compose run --rm -e SEED_ORDERS=100000 seed`) |
 | `SEED_RANDOM` | seed | `setseed()` value (-1..1): the same data on every run, so measurements compare like with like |
 
