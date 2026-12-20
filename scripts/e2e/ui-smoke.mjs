@@ -131,6 +131,29 @@ ok('garbage query params fall back to defaults', (await d.$$eval('tr.mat-mdc-row
 await d.goto(`${BASE}/system`, { waitUntil: 'networkidle0' });
 await d.waitForFunction(() => document.body.textContent.includes('Asia/Kolkata') && document.body.textContent.includes('Round trip'));
 ok('system page: backend UP in Asia/Kolkata', true);
+const active = await d.$eval('mat-sidenav .nav-item.active', e => [getComputedStyle(e.querySelector('[matListItemTitle]')).color, getComputedStyle(e.querySelector('mat-icon')).color].join(' / '));
+ok('selected menu item is white on the dark sidebar', active === 'rgb(255, 255, 255) / rgb(165, 180, 252)', active);
+await d.setViewport({ width: 1366, height: 700 }); await sleep(300);   // short window: the menu has to scroll
+const bar = await d.$eval('mat-sidenav nav', e => [e.scrollHeight > e.clientHeight, getComputedStyle(e).scrollbarColor, getComputedStyle(e).scrollbarWidth].join(' '));
+ok('sidebar scrollbar is slim and dark', bar.startsWith('true rgb(51, 61, 94)') && bar.endsWith('thin'), bar);
+await d.screenshot({ path: `${SHOTS}/14-desktop-short-window.png` });
+const clipped = [];
+for (const width of [1100, 1366, 1440, 1920]) {
+  await d.setViewport({ width, height: 900 }); await sleep(300);
+  clipped.push(...await d.$$eval('.tools mat-icon', (i, w) => i.filter(e => e.clientWidth < e.scrollWidth || e.getBoundingClientRect().width < 22)
+    .map(e => `${w}px:${e.textContent}`), width));
+}
+ok('local tools icons are never clipped (1100-1920px)', clipped.length === 0, clipped.join(', '));
+await d.setViewport({ width: 1366, height: 900 });
+const tip = async sel => {   // hover, read the Material tooltip ('' if none opens), move away
+  await d.hover(sel); await sleep(400);
+  const t = await d.$$eval('.mat-mdc-tooltip', e => e.map(x => x.textContent.trim()).join('|'));
+  await d.mouse.move(700, 5); await sleep(400);
+  return t;
+};
+const toolTip = await tip('.tools a');
+ok('tool card shows its full description in a tooltip', toolTip === 'Dashboards: latency, JVM, pools', toolTip);
+await d.screenshot({ path: `${SHOTS}/13-desktop-system.png` });
 
 // practice tracker (docs/reference/practice-tracker.csv)
 await d.goto(`${BASE}/practice`, { waitUntil: 'networkidle0' });
@@ -186,6 +209,10 @@ await sleep(1200);
 const top = await d.$eval('#P061', e => Math.round(e.getBoundingClientRect().top));
 ok('guide #P061 deep link scrolls to the problem', top >= 0 && top < 200, `top ${top}px`);
 await d.screenshot({ path: `${SHOTS}/10-desktop-guide.png` });
+const longTip = await tip('aside.toc a.toc-item[href$="#P062"]');
+ok('truncated guide entry shows the full title in a tooltip', longTip.startsWith('JOIN FETCH + pagination'), longTip);
+const shortTip = await tip('aside.toc a.toc-item[href$="#P061"]');
+ok('guide entry that fits has no tooltip', shortTip === '', shortTip);
 const missing = await fetch(`${BASE}/reference/nope.md`).then(r => r.status);   // from Node: keeps the browser console clean
 ok('missing reference file -> 404 (no SPA fallback)', missing === 404, String(missing));
 

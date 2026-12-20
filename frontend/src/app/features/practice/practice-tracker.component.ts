@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { BehaviorSubject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { PracticeStore } from '../../core/practice.store';
@@ -43,7 +44,7 @@ interface CategoryProgress { name: string; total: number; done: number; inProgre
   selector: 'app-practice-tracker',
   standalone: true,
   imports: [MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule,
-            MatButtonModule, MatProgressBarModule, RouterLink, PageHeaderComponent, StatusChipComponent],
+            MatButtonModule, MatProgressBarModule, MatTooltipModule, RouterLink, PageHeaderComponent, StatusChipComponent],
   templateUrl: './practice-tracker.component.html',
   styleUrl: './practice-tracker.component.scss',
 })

@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { DashboardStats, ORDER_STATUSES, OrderStatus, OrderSummary } from '../../core/api.models';
@@ -13,6 +14,7 @@ import { APP_ENV } from '../../core/env';
 import { errorMessage } from '../../core/error.interceptor';
 import { StatusChipComponent } from '../../shared/status-chip.component';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { EllipsisTooltipDirective } from '../../shared/ellipsis-tooltip.directive';
 import { AvatarComponent } from '../../shared/avatar.component';
 
 /** Same hues as the .pp-status-* tokens in styles.scss (used for the donut gradient). */
@@ -24,8 +26,8 @@ const PAID_LIKE: OrderStatus[] = ['PAID', 'SHIPPED', 'DELIVERED'];
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [MatCardModule, MatIconModule, MatButtonModule, RouterLink, CurrencyPipe, DatePipe, DecimalPipe, PercentPipe,
-            StatusChipComponent, PageHeaderComponent, AvatarComponent],
+  imports: [MatCardModule, MatIconModule, MatButtonModule, MatTooltipModule, RouterLink, CurrencyPipe, DatePipe, DecimalPipe, PercentPipe,
+            StatusChipComponent, PageHeaderComponent, AvatarComponent, EllipsisTooltipDirective],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })

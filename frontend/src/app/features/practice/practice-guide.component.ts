@@ -14,6 +14,7 @@ import { Guide, GuideCategory, sectionize } from '../../core/practice';
 import { errorMessage } from '../../core/error.interceptor';
 import { isHandsetSignal } from '../../core/layout';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { EllipsisTooltipDirective } from '../../shared/ellipsis-tooltip.directive';
 import { MarkdownComponent } from '../../shared/markdown.component';
 import { StatusChipComponent } from '../../shared/status-chip.component';
 
@@ -26,7 +27,7 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
   selector: 'app-practice-guide',
   standalone: true,
   imports: [MatCardModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-            RouterLink, PageHeaderComponent, MarkdownComponent, StatusChipComponent],
+            RouterLink, PageHeaderComponent, MarkdownComponent, StatusChipComponent, EllipsisTooltipDirective],
   templateUrl: './practice-guide.component.html',
   styleUrl: './practice-guide.component.scss',
 })

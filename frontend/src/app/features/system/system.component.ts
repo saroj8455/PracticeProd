@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ApiService } from '../../core/api.service';
 import { Ping } from '../../core/api.models';
 import { APP_ENV } from '../../core/env';
@@ -16,7 +17,7 @@ import { PageHeaderComponent } from '../../shared/page-header.component';
 @Component({
   selector: 'app-system',
   standalone: true,
-  imports: [MatCardModule, MatIconModule, MatButtonModule, DatePipe, PageHeaderComponent],
+  imports: [MatCardModule, MatIconModule, MatButtonModule, MatTooltipModule, DatePipe, PageHeaderComponent],
   templateUrl: './system.component.html',
   styleUrl: './system.component.scss',
 })

@@ -36,7 +36,8 @@
           @for (c of toc(); track c.number) {
             <a class="toc-cat" [routerLink]="[]" [fragment]="'cat-' + c.number">{{ c.number }}. {{ c.title }}</a>
             @for (p of c.problems; track p.id) {
-              <a class="toc-item" [class.active]="fragment() === p.id" [routerLink]="[]" [fragment]="p.id">
+              <a class="toc-item" [class.active]="fragment() === p.id" [routerLink]="[]" [fragment]="p.id"
+                 [appEllipsisTooltip]="p.title">
                 <span class="tabular">{{ p.id }}</span> {{ p.title }}
               </a>
             }

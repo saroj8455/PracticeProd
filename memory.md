@@ -12,7 +12,7 @@
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
 - DB is seeded (defaults): 1M orders (skewed: customer 1 has 21,647), 2.5M order_items, 949,863 payments, 100k customers, 100,001 users (incl. admin@example.com), 50k products (1 KB description), 1,220 categories (3 levels), 500k audit_log; ~700 MB; seed takes 38 s
 - Frontend live at http://localhost:4200 (Angular 17.3 + Material 17.3 + Bootstrap 5.3 utilities), Nginx proxies `/api`. Read API: `/api/orders`, `/api/orders/{id}`, `/api/dashboard/stats`
-- Tests: backend 11 (Testcontainers), frontend 16 unit (Karma in Docker), `scripts/e2e` UI smoke 53/53 (desktop + phone)
+- Tests: backend 11 (Testcontainers), frontend 16 unit (Karma in Docker), `scripts/e2e` UI smoke 59/59 (desktop + phone)
 - Problems done: **0 / 200**
 
 ## Next step
@@ -76,6 +76,9 @@
 - (none)
 
 ## Session log
+- **2026-12-20**: UI fix (user request, pushed): clipped icons on the System page tool cards (`.mat-icon` no longer shrinks, global),
+  Material tooltips where text is truncated (`shared/ellipsis-tooltip.directive.ts`) or extra info helps,
+  slim dark sidebar scrollbar, readable selected menu item. Verified: 59/59 e2e, 16/16 unit tests.
 - **2026-12-20**: Practice pages (user request, pushed): `/practice` tracker, `/practice/P061` problem page,
   `/guide` full guide with TOC + `#P061` deep links. Files come from `docs/reference` (read-only bind mount, Nginx `/reference/`),
   parsed in the browser (`core/practice.ts`, `marked` 15). Also made the e2e sort check wait for data (it was flaky on the unindexed sort).

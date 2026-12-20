@@ -46,6 +46,7 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular 17** base project for practis
 - **Branding / design system** lives in `frontend/src/styles.scss` (`--pp-*` tokens, `.pp-card`, `.pp-status-*`, `.pp-table`, `.pp-skeleton`; Inter + Material Icons Round).
   Markdown: `shared/markdown.component.ts` (`marked`, styled by `.pp-md`). Practice pages read `docs/reference` via `/reference/` (see docs/02).
   Reuse `shared/` `app-brand-logo`, `app-page-header`, `app-avatar`, `app-status-chip` for new pages. Logo/favicons: `frontend/src/assets/brand/`, `favicon.svg/.ico`, `manifest.webmanifest`.
+- Tooltips: Material only, never the native `title` attribute. Text that may be cut off: `[appEllipsisTooltip]` (opens only when truncated); extra info: `[matTooltip]`.
 - Never install or run Angular with the local Node 26. Use Docker:
   `docker run --rm -v "<repo>/frontend:/app" -v practiceprod_frontend-node-modules:/app/node_modules -w /app node:20-alpine npx ng build`
   (Git Bash: prefix with `MSYS_NO_PATHCONV=1`). Unit tests: same, with `apk add chromium`, `CHROME_BIN=/usr/bin/chromium-browser`, `npm run test:ci`.
@@ -70,7 +71,7 @@ docker compose down                  # stop (keeps volumes); add -v to wipe data
 cd backend && ./mvnw test            # tests (Testcontainers; needs JAVA_HOME=JDK 21, see rule 3)
 curl localhost:8080/api/ping         # smoke check
 docker compose up -d --build frontend # rebuild the Angular app (Node 20 inside Docker)
-(cd scripts/e2e && npm install && npm test)   # UI smoke test, 53 checks: run before handing work back
+(cd scripts/e2e && npm install && npm test)   # UI smoke test, 59 checks: run before handing work back
 docker compose run --rm seed         # DESTRUCTIVE: truncate + reseed (~40 s, 1M orders); needs backend started once (Flyway)
 docker compose run --rm -e SEED_ORDERS=100000 seed   # smaller run
 ```

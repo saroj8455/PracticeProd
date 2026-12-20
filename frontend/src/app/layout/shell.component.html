@@ -41,7 +41,8 @@
             </a>
           }
           @for (tool of tools; track tool.label) {
-            <a mat-list-item class="nav-item" [href]="tool.url" target="_blank" rel="noopener">
+            <a mat-list-item class="nav-item" [href]="tool.url" target="_blank" rel="noopener"
+               [matTooltip]="tool.description" matTooltipPosition="right">
               <mat-icon matListItemIcon>{{ tool.icon }}</mat-icon>
               <span matListItemTitle class="d-flex align-items-center gap-2">{{ tool.label }}<mat-icon class="ext">north_east</mat-icon></span>
             </a>

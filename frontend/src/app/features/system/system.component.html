@@ -49,7 +49,7 @@
   <h2 class="pp-card-title mb-3">Local tools</h2>
   <div class="tools">
     @for (t of tools; track t.label) {
-      <a class="text-decoration-none" [href]="t.url" target="_blank" rel="noopener">
+      <a class="text-decoration-none" [href]="t.url" target="_blank" rel="noopener" [matTooltip]="t.description">
         <mat-card class="pp-card pp-hover h-100"><mat-card-content class="d-flex align-items-center gap-3 p-3">
           <span class="pp-icon-tile pp-tile-sky"><mat-icon>{{ t.icon }}</mat-icon></span>
           <div class="flex-grow-1 min-w-0">

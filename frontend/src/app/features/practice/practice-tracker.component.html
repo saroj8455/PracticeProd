@@ -69,7 +69,7 @@
       <input matInput placeholder="Search P061, N+1, Kafka…" aria-label="Search problems"
              [value]="filter().q" (input)="setFilter({ q: $any($event.target).value })" />
     </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" [matTooltip]="filter().category">
       <mat-label>Category</mat-label>
       <mat-select [value]="filter().category" (selectionChange)="setFilter({ category: $event.value })">
         <mat-option value="">All categories</mat-option>

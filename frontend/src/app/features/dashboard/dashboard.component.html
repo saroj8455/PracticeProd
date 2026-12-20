@@ -28,7 +28,7 @@
       <div class="d-flex justify-content-between align-items-start">
         <span class="label">Revenue</span><span class="pp-icon-tile pp-tile-mint"><mat-icon>currency_rupee</mat-icon></span>
       </div>
-      <div class="value tabular" [title]="s.revenue | currency:'INR':'symbol':'1.0-0'">{{ compactInr(s.revenue) }}</div>
+      <div class="value tabular" [matTooltip]="(s.revenue | currency:'INR':'symbol':'1.0-0')!" matTooltipPosition="above">{{ compactInr(s.revenue) }}</div>
       <div class="foot">from <b>{{ paidOrders() | number }}</b> paid orders</div>
     </mat-card-content></mat-card>
     <mat-card class="pp-card pp-hover kpi"><mat-card-content>
@@ -98,8 +98,8 @@
         <a class="recent d-flex align-items-center gap-3 text-decoration-none" [routerLink]="['/orders', o.id]">
           <app-avatar [name]="o.customerName" [size]="38" />
           <div class="flex-grow-1 min-w-0">
-            <div class="fw-semibold text-truncate">{{ o.customerName }}</div>
-            <div class="small text-muted-pp text-truncate">#{{ o.id }} · {{ o.city }}</div>
+            <div class="fw-semibold text-truncate" [appEllipsisTooltip]="o.customerName">{{ o.customerName }}</div>
+            <div class="small text-muted-pp text-truncate" [appEllipsisTooltip]="'#' + o.id + ' · ' + o.city">#{{ o.id }} · {{ o.city }}</div>
           </div>
           <div class="text-end">
             <div class="fw-semibold tabular">{{ o.total | currency:'INR':'symbol':'1.0-0' }}</div>

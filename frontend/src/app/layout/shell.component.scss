@@ -9,8 +9,12 @@
   --mdc-list-list-item-label-text-size: 14px; --mdc-list-list-item-label-text-weight: 500; }
 .nav-label { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #5B6482; padding: 18px 12px 6px; }
 .nav-item { border-radius: 10px !important; margin-bottom: 2px; }
-.nav-item.active { background: rgba(99, 102, 241, .16) !important;
-  --mdc-list-list-item-label-text-color: #fff; --mdc-list-list-item-leading-icon-color: #A5B4FC; }
+.nav-item.active { background: rgba(99, 102, 241, .28) !important; }
+// set directly: Material's "activated" theme colours win over the --mdc-list-* tokens
+.nav-item.active [matListItemTitle] { color: #fff; font-weight: 600; }
+.nav-item.active .mat-icon { color: #A5B4FC; }
+// slim dark scrollbar, so short windows don't get a white one on the dark sidebar
+.sidebar nav { scrollbar-width: thin; scrollbar-color: #333D5E transparent; }
 .ext { font-size: 14px; width: 14px; height: 14px; color: #7F89A6; }
 .stack { border-radius: 12px; background: var(--pp-ink-2); color: #7F89A6; border: 1px solid rgba(255,255,255,.06); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #94A3B8; flex-shrink: 0; }
