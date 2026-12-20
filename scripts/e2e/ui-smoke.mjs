@@ -216,6 +216,55 @@ ok('guide entry that fits has no tooltip', shortTip === '', shortTip);
 const missing = await fetch(`${BASE}/reference/nope.md`).then(r => r.status);   // from Node: keeps the browser console clean
 ok('missing reference file -> 404 (no SPA fallback)', missing === 404, String(missing));
 
+// desktop: hide / show the sidebar with the menu button and the logo
+await d.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle0' });
+const menu = () => d.evaluate(() => ({ open: document.querySelector('mat-sidenav').classList.contains('mat-drawer-opened'),
+  left: Math.round(document.querySelector('mat-sidenav-content').getBoundingClientRect().left) }));
+const states = [];
+const step = async sel => { await d.click(sel); await sleep(700); const s = await menu(); states.push(`${s.open}@${s.left}`); };
+await step('button.menu-btn');                       // hide
+await d.screenshot({ path: `${SHOTS}/15-desktop-menu-hidden.png` });
+await d.reload({ waitUntil: 'networkidle0' });
+const kept = await menu();
+await step('header.topbar .logo-btn');               // logo shows it again
+await step('mat-sidenav .logo-btn');                 // logo hides it
+await step('button.menu-btn');                       // show
+ok('desktop: menu button and logo hide/show the sidebar', states.join(' ') === 'false@0 true@264 false@0 true@264', states.join(' '));
+ok('desktop: hidden sidebar is remembered after reload', kept.open === false && kept.left === 0);
+
+// load tests page: fixed metrics, so the checks don't depend on which tests were run on this machine
+const at = Math.floor(Date.now() / 1000) - 3600;
+const series = (id, t, name, p95, n) => [['k6_http_reqs_total', n], ['k6_http_req_duration_p50', p95 / 2], ['k6_http_req_duration_p95', p95]]
+  .map(([m, v]) => ({ metric: { __name__: m, testid: id, name, status: '200', expected_response: 'true' }, values: [[t, String(v)]] }));
+const fake = { status: 'success', data: { result: [
+  ...series('p001-before', at, '/api/problems/p001/export', 4, 100), ...series('p001-after', at + 600, '/api/problems/p001/export', 0.4, 900),
+  ...series('smoke', at + 900, '/api/ping', 0.01, 50),
+  ...['p001-before', 'p001-after', 'smoke'].map((testid, i) => ({ metric: { __name__: 'k6_vus', testid }, values: [[at + [0, 600, 900][i], '5']] })) ] } };
+const mockMetrics = async page => {
+  await page.setRequestInterception(true);
+  page.on('request', r => r.url().includes('/prometheus/api/v1/query')
+    ? r.respond({ contentType: 'application/json', body: JSON.stringify(fake) }) : r.continue());
+};
+const real = await fetch(`${BASE}/prometheus/api/v1/query?query=up`).then(r => r.json());
+ok('Prometheus query endpoint reachable through Nginx', real.status === 'success');
+const blocked = await fetch(`${BASE}/prometheus/api/v1/status/config`).then(r => r.status);
+ok('rest of the Prometheus API is not exposed', blocked === 404, String(blocked));
+const l = await newPage({ width: 1366, height: 900 });
+await l.goto(`${BASE}/load-tests`, { waitUntil: 'networkidle0' });
+ok('load tests page works with the real Prometheus', (await l.$('.runs')) !== null || (await l.evaluate(() => document.body.textContent.includes('No load tests yet'))));
+await l.screenshot({ path: `${SHOTS}/16-desktop-load-tests.png` });
+await mockMetrics(l);
+await l.reload({ waitUntil: 'networkidle0' });
+const cmp = (await texts(l, '.compare tr.mat-mdc-row td')).join(' | ');
+ok('load tests: picks before/after of a problem and compares p95', cmp.includes('4.00 s → 400 ms') && cmp.includes('90% lower'), cmp);
+ok('load tests: lists every run, newest first', (await texts(l, '.runs tr.mat-mdc-row td:first-child')).join() === 'smoke,p001-after,p001-before');
+await l.click('.pickers mat-form-field:last-child mat-select');
+await l.waitForSelector('mat-option');
+await l.evaluate(() => [...document.querySelectorAll('mat-option')].find(o => o.textContent.trim() === 'smoke').click());
+await l.waitForFunction(() => location.search === '?before=p001-before&after=smoke');
+ok('load tests: chosen comparison is kept in the URL', true);
+await l.close();
+
 // ---------------- mobile (iPhone 12-ish) ----------------
 const m = await newPage({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await m.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle0' });
@@ -261,6 +310,14 @@ await m.goto(`${BASE}/guide`, { waitUntil: 'networkidle0' });
 await m.waitForSelector('article.problem');
 ok('mobile: guide has jump-to menu instead of sidebar', !!(await m.$('mat-select[aria-label="Jump to a section"]')) && !(await m.$('aside.toc')));
 ok('mobile: no horizontal overflow (guide)', await noHScroll(m));
+
+await mockMetrics(m);
+await m.goto(`${BASE}/load-tests`, { waitUntil: 'networkidle0' });
+await m.waitForSelector('.compare tr.mat-mdc-row');
+ok('mobile: no horizontal overflow (load tests)', await noHScroll(m));
+const verdictRight = await m.$eval('.verdict', e => Math.round(e.getBoundingClientRect().right));
+ok('mobile: comparison result fully visible', verdictRight <= 374, `ends at ${verdictRight}px`);
+await m.screenshot({ path: `${SHOTS}/17-mobile-load-tests.png` });
 
 ok('no unexpected browser console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' || '));
 

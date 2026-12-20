@@ -1,12 +1,12 @@
 <mat-sidenav-container class="h-100">
-  <mat-sidenav #sidenav class="sidebar"
+  <mat-sidenav id="app-menu" class="sidebar"
                [mode]="isHandset() ? 'over' : 'side'"
-               [opened]="!isHandset()"
+               [opened]="menuOpen()" (closedStart)="setMenu(false)"
                [attr.role]="isHandset() ? 'dialog' : 'navigation'">
     <div class="d-flex flex-column h-100">
-      <a routerLink="/dashboard" class="d-block px-4 pt-4 pb-3 text-decoration-none" aria-label="PracticeProd home">
+      <button type="button" class="logo-btn px-4 pt-4 pb-3" aria-label="PracticeProd, hide menu" matTooltip="Hide menu" (click)="toggleMenu()">
         <app-brand-logo [inverse]="true" />
-      </a>
+      </button>
 
       <nav class="flex-grow-1 overflow-auto px-3 pb-3">
         <div class="nav-label">Workspace</div>
@@ -62,10 +62,12 @@
 
   <mat-sidenav-content class="d-flex flex-column">
     <header class="topbar flex-shrink-0 d-flex align-items-center gap-2 px-3 px-md-4">
-      @if (isHandset()) {
-        <button mat-icon-button aria-label="Open menu" (click)="sidenav.toggle()"><mat-icon>menu</mat-icon></button>
-        <app-brand-logo [size]="28" [tagline]="false" />
-      } @else {
+      <button mat-icon-button class="menu-btn" [attr.aria-label]="menuOpen() ? 'Hide menu' : 'Open menu'" [attr.aria-expanded]="menuOpen()"
+              aria-controls="app-menu" [matTooltip]="menuOpen() ? 'Hide menu' : 'Open menu'" (click)="toggleMenu()"><mat-icon>menu</mat-icon></button>
+      @if (isHandset() || !menuOpen()) {
+        <button type="button" class="logo-btn" aria-label="PracticeProd, open menu" (click)="toggleMenu()"><app-brand-logo [size]="28" [tagline]="false" /></button>
+      }
+      @if (!isHandset()) {
         <nav class="crumbs d-flex align-items-center gap-1" aria-label="Breadcrumb">
           <span>{{ group() }}</span>
           <mat-icon class="sep">chevron_right</mat-icon>

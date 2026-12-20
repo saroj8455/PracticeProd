@@ -24,6 +24,16 @@ server {
         proxy_read_timeout 30s;
     }
 
+    # Load tests page: only Prometheus' read-only query endpoint, nothing else of its API
+    set $prometheus http://${PROMETHEUS_UPSTREAM};
+    location = /prometheus/api/v1/query {
+        limit_except GET { deny all; }
+        proxy_pass $prometheus/api/v1/query$is_args$args;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+    location /prometheus/ { return 404; }
+
     # never cache the entry points (P196)
     location = /index.html     { add_header Cache-Control "no-cache"; }
     location = /assets/env.js  { add_header Cache-Control "no-cache"; }

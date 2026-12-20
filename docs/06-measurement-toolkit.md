@@ -31,6 +31,7 @@ docker compose run --rm -e K6_VUS=20 -e K6_DURATION=1m k6 run smoke.js # more lo
 ```
 
 - Scripts live in `load-tests/`. A new one only needs `options('pNNN')` and `get(path)` from `lib/common.js`; copy `smoke.js`.
+- See and compare runs at `localhost:4200/load-tests`: name them `pNNN-before` / `pNNN-after` and the page pairs them by itself.
 - In Grafana, "Final result per run and request" puts the `TEST_ID`s side by side: that's the before/after table.
 - The run fails (exit code 99) if 1% or more of the requests fail.
 - **Make numbers comparable:** same users, duration and data; laptop plugged in and nothing heavy running; **3 runs, use the middle one**.

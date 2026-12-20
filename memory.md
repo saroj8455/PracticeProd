@@ -12,12 +12,11 @@
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
 - DB is seeded (defaults): 1M orders (skewed: customer 1 has 21,647), 2.5M order_items, 949,863 payments, 100k customers, 100,001 users (incl. admin@example.com), 50k products (1 KB description), 1,220 categories (3 levels), 500k audit_log; ~700 MB; seed takes 38 s
 - Frontend live at http://localhost:4200 (Angular 17.3 + Material 17.3 + Bootstrap 5.3 utilities), Nginx proxies `/api`. Read API: `/api/orders`, `/api/orders/{id}`, `/api/dashboard/stats`
-- Tests: backend 11 (Testcontainers), frontend 16 unit (Karma in Docker), `scripts/e2e` UI smoke 59/59 (desktop + phone)
+- Tests: backend 11 (Testcontainers), frontend 23 unit (Karma in Docker), `scripts/e2e` UI smoke 69/69 (desktop + phone)
 - Problems done: **0 / 200**
 
 ## Next step
-All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Optional first: tag `base-v1`
-(`git tag base-v1 && git push origin base-v1`).
+All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Clean starting point: tag `base-v1` (pushed).
 
 ## Decisions made (don't re-discuss)
 | Date | Decision |
@@ -80,6 +79,9 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-20**: Last additions before practising, pushed; tag `base-v1` moved here: sidebar hide/show on desktop (menu button or logo, remembered),
+  `/load-tests` page (k6 runs + before/after, via Nginx `/prometheus/api/v1/query`). Fixed the Grafana "Failed requests" panel (one failure showed as 100%).
+  Verified: 69/69 e2e, 23/23 unit tests, page with Prometheus down, screenshots desktop + phone.
 - **2026-12-20**: Phase 4 built, reviewed and pushed: compose service `k6` (2.4.0) + `load-tests/`, remote write to Prometheus,
   Grafana dashboard `k6-load.json`, `docker-compose.profiling.yml` (JMX + JDK image), Tomcat thread metrics on.
   Verified: k6 totals = dashboard table, failing run exits 99, JMX client, JFR, thread dump, mode off closes the port, 11 backend tests, 59/59 e2e.

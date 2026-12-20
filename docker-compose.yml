@@ -201,6 +201,7 @@ services:
       API_BASE_URL: ${API_BASE_URL}
       APP_PORT: ${APP_PORT}
       BACKEND_HOST: backend
+      PROMETHEUS_UPSTREAM: prometheus:9090   # k6 results for the Load tests page
       # host ports of the local tools, so the UI can link to them
       GRAFANA_PORT: ${GRAFANA_PORT}
       PROMETHEUS_PORT: ${PROMETHEUS_PORT}

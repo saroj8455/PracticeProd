@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_ENV } from './env';
+import { LOAD_TEST_QUERY, PromResponse } from './load-tests';
 import { SILENT_ERRORS } from './error.interceptor';
 import { DashboardStats, OrderDetail, OrderQuery, OrderSummary, PageResponse, Ping } from './api.models';
 
@@ -28,6 +29,12 @@ export class ApiService {
 
   order(id: number): Observable<OrderDetail> {
     return this.http.get<OrderDetail>(`${this.base}/orders/${id}`);
+  }
+
+  /** k6 results from Prometheus (Nginx proxies only this one read-only endpoint). The page shows its own error. */
+  loadTestMetrics(): Observable<PromResponse> {
+    return this.http.get<PromResponse>('prometheus/api/v1/query',
+      { params: { query: LOAD_TEST_QUERY }, context: new HttpContext().set(SILENT_ERRORS, true) });
   }
 
   /** docs/reference files, served read-only by Nginx at /reference/ (compose bind mount) */

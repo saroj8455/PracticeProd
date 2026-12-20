@@ -335,7 +335,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (testid, name) (k6_http_req_failed_rate{testid=~\"$testid\"})",
+          "expr": "(sum by (testid, name) (k6_http_reqs_total{testid=~\"$testid\", expected_response=\"false\"}) or 0 * sum by (testid, name) (k6_http_reqs_total{testid=~\"$testid\"})) / sum by (testid, name) (k6_http_reqs_total{testid=~\"$testid\"})",
           "legendFormat": "{{testid}} {{name}}"
         }
       ]

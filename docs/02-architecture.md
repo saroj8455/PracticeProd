@@ -103,6 +103,7 @@ bugs in `problems/pNNN`. Known slow spot: order detail ~0.5 s, because the naive
 | `/practice` | progress summary, per-category bars, filterable list of P001–P200 (filters in the URL) |
 | `/practice/P061` | that problem from the guide + its tracker row, prev/next, suggested branch names |
 | `/guide` (`#P061` deep link) | the whole guide with a table of contents |
+| `/load-tests` (`?before=&after=`) | k6 runs from Prometheus and a before/after comparison. Nginx proxies only `GET /prometheus/api/v1/query`; parsing in `core/load-tests.ts` |
 
 `docs/reference/` is bind-mounted **read-only** into the frontend container at `/reference/` (Nginx: `no-cache`, real 404s,
 gzip). Edit `practice-tracker.csv` → reload the page; no rebuild. Parsing is client-side (`core/practice.ts`, Markdown via `marked`).

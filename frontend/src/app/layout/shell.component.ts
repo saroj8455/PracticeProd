@@ -1,8 +1,8 @@
-import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
+import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,11 +19,17 @@ type Health = { state: 'checking' } | { state: 'up'; ms: number } | { state: 'do
 
 const SECTION_LABELS: Record<string, string> = {
   dashboard: 'Overview', orders: 'Orders', system: 'System', practice: 'Tracker', guide: 'Guide',
+  'load-tests': 'Load tests',
 };
-const SECTION_GROUPS: Record<string, string> = { practice: 'Practice', guide: 'Practice', system: 'Platform' };
+const SECTION_GROUPS: Record<string, string> = { practice: 'Practice', guide: 'Practice', 'load-tests': 'Practice', system: 'Platform' };
+
+const MENU_KEY = 'pp.menuOpen';
+function readMenuOpen(): boolean {
+  try { return localStorage.getItem(MENU_KEY) !== 'false'; } catch { return true; }
+}
 
 /**
- * Responsive app frame: dark branded sidebar (always open on desktop, overlay on phones)
+ * Responsive app frame: dark branded sidebar (can be hidden on desktop, overlay on phones)
  * and a top bar with breadcrumb, live API health, IST clock and environment badge.
  */
 @Component({
@@ -37,9 +43,14 @@ const SECTION_GROUPS: Record<string, string> = { practice: 'Practice', guide: 'P
 export class ShellComponent {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
-  private readonly sidenav = viewChild.required<MatSidenav>('sidenav');
 
   readonly isHandset = isHandsetSignal();
+
+  /** desktop: the user's choice, remembered in this browser. Phones: always starts closed. */
+  private readonly desktopMenu = signal(readMenuOpen());
+  private readonly phoneMenu = signal(false);
+  readonly menuOpen = computed(() => this.isHandset() ? this.phoneMenu() : this.desktopMenu());
+
   readonly tools = toolLinks();
   readonly timezone = APP_ENV.timezone;
 
@@ -50,6 +61,7 @@ export class ShellComponent {
   readonly practice: NavItem[] = [
     { path: '/practice', label: 'Tracker', icon: 'checklist' },
     { path: '/guide', label: 'Guide', icon: 'menu_book' },
+    { path: '/load-tests', label: 'Load tests', icon: 'speed' },
   ];
   readonly platform: NavItem[] = [
     { path: '/system', label: 'System status', icon: 'monitor_heart' },
@@ -87,7 +99,15 @@ export class ShellComponent {
     const destroyRef = inject(DestroyRef);
     timer(0, 15_000).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.now.set(new Date()));
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef)).subscribe(() => {
-      if (this.isHandset()) this.sidenav().close();
+      if (this.isHandset()) this.phoneMenu.set(false);
     });
+  }
+
+  toggleMenu(): void { this.setMenu(!this.menuOpen()); }
+
+  setMenu(open: boolean): void {
+    if (this.isHandset()) { this.phoneMenu.set(open); return; }
+    this.desktopMenu.set(open);
+    try { localStorage.setItem(MENU_KEY, String(open)); } catch { /* storage blocked: just not remembered */ }
   }
 }

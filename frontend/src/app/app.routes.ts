@@ -15,6 +15,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/practice/practice-problem.component').then(m => m.PracticeProblemComponent) },
   { path: 'guide', title: 'Practice guide · PracticeProd',
     loadComponent: () => import('./features/practice/practice-guide.component').then(m => m.PracticeGuideComponent) },
+  { path: 'load-tests', title: 'Load tests · PracticeProd',
+    loadComponent: () => import('./features/load-tests/load-tests.component').then(m => m.LoadTestsComponent) },
   { path: 'system', title: 'System · PracticeProd',
     loadComponent: () => import('./features/system/system.component').then(m => m.SystemComponent) },
   { path: '**', title: 'Not found · PracticeProd',

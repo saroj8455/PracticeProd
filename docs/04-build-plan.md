@@ -40,6 +40,7 @@ Build the base **once**, in phases. Each phase ends with a check you can see wor
 - [x] Profiling mode `docker-compose.profiling.yml`: JMX on 127.0.0.1:9010 + JDK image (`jcmd`, JFR); how-to in `docs/06`
 - [x] `tomcat_threads_*` metrics switched on (the "busy threads" panels were empty)
 - **Done:** smoke test runs, its latency shows in Grafana, JMX client + JFR + thread dump verified
+- [x] Later addition: `/load-tests` page in the app, sidebar can be hidden on desktop (e2e now 69 checks)
 
 ## Phase 5 · Frontend ✅ (done before Phase 4, user's choice)
 - [x] Read API for the UI: `GET /api/orders` (paged, `status` filter, allow-listed `sort`, size capped at 100),

@@ -1,0 +1,140 @@
+<app-page-header eyebrow="Practice" title="Load tests"
+                 subtitle="k6 runs of the last 15 days. Compare before and after a fix.">
+  @if (grafana; as g) {
+    <a mat-stroked-button [href]="g.url + '/d/practiceprod-k6'" target="_blank" rel="noopener"
+       matTooltip="Live graphs: response times, database pool, memory, threads"><mat-icon>insights</mat-icon> Open in Grafana</a>
+  }
+  <button mat-flat-button color="primary" (click)="refresh()" [disabled]="loading()"><mat-icon>refresh</mat-icon> Refresh</button>
+</app-page-header>
+
+@if (error(); as message) {
+  <mat-card class="pp-card mb-4"><mat-card-content class="d-flex align-items-center gap-3 py-3">
+    <span class="pp-icon-tile pp-tile-rose"><mat-icon>cloud_off</mat-icon></span>
+    <div class="flex-grow-1"><div class="fw-semibold">Couldn't load the test runs</div>
+      <div class="small text-muted-pp">{{ message }} · The results come from Prometheus: is it running?</div></div>
+    <button mat-stroked-button color="primary" (click)="refresh()">Retry</button>
+  </mat-card-content></mat-card>
+} @else if (loading() && !runs().length) {
+  <mat-card class="pp-card mb-4"><mat-card-content class="p-4">
+    @for (i of [1, 2, 3, 4]; track i) { <span class="pp-skeleton mb-3"></span> }
+  </mat-card-content></mat-card>
+} @else if (!runs().length) {
+  <mat-card class="pp-card mb-4"><mat-card-content class="text-center py-5">
+    <span class="pp-icon-tile pp-tile-indigo mb-3"><mat-icon>speed</mat-icon></span>
+    <div class="fw-semibold">No load tests yet</div>
+    <div class="small text-muted-pp">Run one of the commands below, then press Refresh.</div>
+  </mat-card-content></mat-card>
+} @else {
+  <mat-card class="pp-card overflow-hidden mb-4 compare">
+    <div class="p-3 p-md-4">
+      <h2 class="pp-card-title m-0">Before / after</h2>
+      <p class="pp-card-sub mb-3">p95 = 95% of the requests were faster than this. Lower is better.</p>
+      <div class="pickers">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Before</mat-label>
+          <mat-select [value]="before()?.id" (selectionChange)="select('before', $event.value)">
+            @for (r of runs(); track r.id) { <mat-option [value]="r.id">{{ r.id }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-icon class="text-muted-pp arrow">arrow_forward</mat-icon>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>After</mat-label>
+          <mat-select [value]="after()?.id" (selectionChange)="select('after', $event.value)">
+            @for (r of runs(); track r.id) { <mat-option [value]="r.id">{{ r.id }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      @if (before() && after() && before()!.users !== after()!.users) {
+        <div class="hint mt-3"><mat-icon>info</mat-icon>
+          Different load: {{ before()!.users }} users before, {{ after()!.users }} after. Use the same number to judge a fix.</div>
+      }
+    </div>
+    <div class="pp-table-scroll">
+      <table mat-table [dataSource]="comparison()" class="w-100 pp-table" [class.compact]="isHandset()">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Request</th>
+          <td mat-cell *matCellDef="let c" class="fw-medium name">{{ c.name }}</td>
+        </ng-container>
+        <ng-container matColumnDef="p50">
+          <th mat-header-cell *matHeaderCellDef>Typical (p50)</th>
+          <td mat-cell *matCellDef="let c" class="tabular text-nowrap">{{ c.before ? time(c.before.p50) : '—' }} → {{ c.after ? time(c.after.p50) : '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="p95">
+          <th mat-header-cell *matHeaderCellDef>p95</th>
+          <td mat-cell *matCellDef="let c" class="tabular">{{ c.before ? time(c.before.p95) : '—' }} → <b>{{ c.after ? time(c.after.p95) : '—' }}</b></td>
+        </ng-container>
+        <ng-container matColumnDef="change">
+          <th mat-header-cell *matHeaderCellDef>Change in p95</th>
+          <td mat-cell *matCellDef="let c">
+            @switch (c.verdict) {
+              @case ('faster') { <span class="verdict faster">{{ -c.change | percent:'1.0-0' }} lower</span> }
+              @case ('slower') { <span class="verdict slower">{{ c.change | percent:'1.0-0' }} higher</span> }
+              @case ('similar') { <span class="verdict" matTooltip="Less than 10% apart: normal variation, not a result">about the same</span> }
+              @default { <span class="text-muted-pp">—</span> }
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="failed">
+          <th mat-header-cell *matHeaderCellDef>Failed</th>
+          <td mat-cell *matCellDef="let c" class="tabular text-nowrap">{{ c.before ? (c.before.failed | number) : '—' }} → {{ c.after ? (c.after.failed | number) : '—' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="compareColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: compareColumns()"></tr>
+      </table>
+    </div>
+  </mat-card>
+
+  <mat-card class="pp-card overflow-hidden mb-4 runs">
+    <div class="p-3 p-md-4">
+      <h2 class="pp-card-title m-0">All runs</h2>
+      <p class="pp-card-sub m-0">Newest first. If a TEST_ID was used more than once, its latest run is shown.</p>
+    </div>
+    <div class="pp-table-scroll">
+      <table mat-table [dataSource]="runs()" class="w-100 pp-table" [class.compact]="isHandset()">
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>Run (TEST_ID)</th>
+          <td mat-cell *matCellDef="let r" class="name"><span class="fw-semibold">{{ r.id }}</span>
+            @if (isHandset()) { <div class="small text-muted-pp">{{ r.end | date:'dd MMM, HH:mm' }} · {{ r.users }} users</div> }</td>
+        </ng-container>
+        <ng-container matColumnDef="when">
+          <th mat-header-cell *matHeaderCellDef>When</th>
+          <td mat-cell *matCellDef="let r" class="text-nowrap">{{ r.end | date:'dd MMM, HH:mm' }} IST</td>
+        </ng-container>
+        <ng-container matColumnDef="users">
+          <th mat-header-cell *matHeaderCellDef>Users</th>
+          <td mat-cell *matCellDef="let r" class="tabular">{{ r.users }}</td>
+        </ng-container>
+        <ng-container matColumnDef="requests">
+          <th mat-header-cell *matHeaderCellDef>Requests</th>
+          <td mat-cell *matCellDef="let r" class="tabular">{{ r.requests | number }}</td>
+        </ng-container>
+        <ng-container matColumnDef="rate">
+          <th mat-header-cell *matHeaderCellDef>Per second</th>
+          <td mat-cell *matCellDef="let r" class="tabular">{{ r.perSecond === null ? '—' : '~' + (r.perSecond | number:'1.0-0') }}</td>
+        </ng-container>
+        <ng-container matColumnDef="p95">
+          <th mat-header-cell *matHeaderCellDef>Slowest p95</th>
+          <td mat-cell *matCellDef="let r" class="tabular text-nowrap">{{ time(r.slowestP95) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="failed">
+          <th mat-header-cell *matHeaderCellDef>Failed</th>
+          <td mat-cell *matCellDef="let r" class="tabular" [class.bad]="r.failedShare > 0">{{ r.failedShare | percent:'1.0-1' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="runColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: runColumns()"></tr>
+      </table>
+    </div>
+  </mat-card>
+}
+
+<mat-card class="pp-card"><mat-card-content class="p-3 p-md-4">
+  <h2 class="pp-card-title m-0">Run a test</h2>
+  <p class="pp-card-sub mb-3">In a terminal, in the project folder. Scripts are in <span class="pp-kbd">load-tests/</span>; replace p001 with your problem.</p>
+  @for (c of commands; track c.label) {
+    <div class="small text-muted-pp mb-1">{{ c.label }}</div>
+    <div class="cmd mb-3">
+      <code>{{ c.text }}</code>
+      <button mat-icon-button [attr.aria-label]="'Copy command: ' + c.label" matTooltip="Copy" (click)="copy(c.text)"><mat-icon>content_copy</mat-icon></button>
+    </div>
+  }
+</mat-card-content></mat-card>

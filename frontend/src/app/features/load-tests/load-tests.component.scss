@@ -1,0 +1,18 @@
+.pickers { display: flex; align-items: center; gap: 12px; max-width: 680px; }
+.pickers mat-form-field { flex: 1 1 0; min-width: 0; }
+.hint { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 8px 12px; border-radius: 10px; background: #FFFBEB; color: #92400E; }
+.hint .mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.verdict { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: #F1F3F9; color: #475569; }
+.verdict.faster { background: #ECFDF5; color: #047857; }
+.verdict.slower { background: #FEF2F2; color: #B91C1C; }
+.bad { color: #B91C1C !important; font-weight: 600; }
+.name { overflow-wrap: anywhere; }
+.cmd { display: flex; align-items: center; gap: 8px; padding-left: 14px; border-radius: 10px; background: var(--pp-ink); color: #E2E8F0; }
+.cmd code { flex: 1 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 13px; padding: 12px 0; color: inherit;
+  scrollbar-width: thin; scrollbar-color: #333D5E transparent; }
+.compact .mat-mdc-header-cell, .compact .mat-mdc-cell { padding: 8px; }
+.compact .mat-mdc-header-cell:first-child, .compact .mat-mdc-cell:first-child { padding-left: 16px; }
+@media (max-width: 599.98px) {
+  .pickers { flex-direction: column; align-items: stretch; }
+  .arrow { display: none; }
+}
