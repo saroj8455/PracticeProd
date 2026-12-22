@@ -18,7 +18,7 @@
 ## Next step
 Branch **`redis-es-lab`** (from main, never merged): Lab page `/redis-es-lab` with **all 27** Redis & ES problems, broken vs fixed side by side,
 Elasticsearch 8.18.8 as compose profile `search`. How to test: `docs/07` → *Lab*. Batches 1 and 2 pushed; **batch 3 (E06 E07 E08 E10 E13) built and
-verified, waiting for the user's review before commit/push.** The Redis & ES track is then complete; nothing planned after it.
+verified, committed and pushed (`347a67f`).** The Redis & ES track is then complete; nothing planned after it.
 
 All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Clean starting point: tag `base-v1` (pushed).
 
@@ -94,7 +94,7 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 ## Session log
 - **2026-12-22**: Lab batch 3 on `redis-es-lab`: E06 (lab-orders, 1M orders denormalised), E07 (lab_audit_event 300k + lab-audit), E08 (date_histogram),
   E10 (outbox → Kafka `lab.e10.product-changed` → @KafkaListener, off in tests), E13 (dynamic vs strict/flattened, shards). Orders setup ~70 s (button on the page).
-  Flyway V1003. Verified: 28 backend tests, 25 unit, prod build, e2e 99/99, screenshots. Tracker: 27/27 Done (100%). Not committed yet.
+  Flyway V1003. Verified: 28 backend tests, 25 unit, prod build, e2e 99/99, screenshots. Tracker: 27/27 Done (100%). Pushed.
 - **2026-12-22**: Lab batch 2 on `redis-es-lab`: R03 R04 R06 R09 R11 R12 R13 (pods simulated in-JVM, Redis real), E05 E09 E11 E12 E14 (own small indices for E11/E12/E14);
   Flyway V1002; SearchSetup reusable (indexDefinition(alias), bulkLoad). Verified: 24 backend tests, prod build, e2e 95/95, screenshots. Tracker: 22 Done (81%).
 - **2026-12-22**: Built branch `redis-es-lab` (user chose: lab branch + Lab page, first batch of 10). Backend `problems/r01..r10`, `e01..e04`, `lab` (status, load runner,
