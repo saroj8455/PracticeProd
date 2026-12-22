@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { APP_ENV } from './env';
 import { LOAD_TEST_QUERY, PromResponse } from './load-tests';
 import { SILENT_ERRORS } from './error.interceptor';
+import { ReferenceFile } from './practice';
 import { DashboardStats, OrderDetail, OrderQuery, OrderSummary, PageResponse, Ping } from './api.models';
 
 @Injectable({ providedIn: 'root' })
@@ -38,7 +39,7 @@ export class ApiService {
   }
 
   /** docs/reference files, served read-only by Nginx at /reference/ (compose bind mount) */
-  referenceFile(name: 'practice-tracker.csv' | 'practice-guide.md'): Observable<string> {
+  referenceFile(name: ReferenceFile): Observable<string> {
     return this.http.get(`reference/${name}`, { responseType: 'text' });
   }
 }

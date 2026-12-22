@@ -1,5 +1,5 @@
-<a routerLink="/practice" class="back d-inline-flex align-items-center gap-1 mb-3 text-decoration-none">
-  <mat-icon>arrow_back</mat-icon> Practice tracker
+<a [routerLink]="track().trackerPath" class="back d-inline-flex align-items-center gap-1 mb-3 text-decoration-none">
+  <mat-icon>arrow_back</mat-icon> {{ track().key === 'core' ? 'Practice tracker' : 'Redis & Elasticsearch tracker' }}
 </a>
 
 @if (error(); as message) {
@@ -27,10 +27,10 @@
         </div>
       </div>
       <div class="d-flex align-items-start gap-2">
-        <a mat-stroked-button [routerLink]="['/practice', view()!.prev]" [disabled]="!view()!.prev" aria-label="Previous problem">
+        <a mat-stroked-button [routerLink]="[track().trackerPath, view()!.prev]" [disabled]="!view()!.prev" aria-label="Previous problem">
           <mat-icon>chevron_left</mat-icon> {{ view()!.prev ?? 'Prev' }}
         </a>
-        <a mat-stroked-button [routerLink]="['/practice', view()!.next]" [disabled]="!view()!.next" aria-label="Next problem">
+        <a mat-stroked-button [routerLink]="[track().trackerPath, view()!.next]" [disabled]="!view()!.next" aria-label="Next problem">
           {{ view()!.next ?? 'Next' }} <mat-icon iconPositionEnd>chevron_right</mat-icon>
         </a>
       </div>
@@ -68,7 +68,7 @@
           <li><code class="pp-kbd">{{ branchSlug() }}-fixed</code>: apply the fix</li>
           <li>Measure again, record before → after</li>
         </ol>
-        <a mat-button color="primary" [routerLink]="['/guide']" [fragment]="p.id"><mat-icon>menu_book</mat-icon> Open in full guide</a>
+        <a mat-button color="primary" [routerLink]="track().guidePath" [fragment]="p.id"><mat-icon>menu_book</mat-icon> Open in full guide</a>
       </mat-card-content></mat-card>
     </div>
   </div>
@@ -76,8 +76,8 @@
   <mat-card class="pp-card"><mat-card-content class="text-center py-5">
     <span class="pp-icon-tile pp-tile-indigo mb-3"><mat-icon>search_off</mat-icon></span>
     <div class="fw-semibold">Problem {{ problemId() }} not found</div>
-    <p class="small text-muted-pp">IDs run from P001 to P200.</p>
-    <a mat-flat-button color="primary" routerLink="/practice">Back to the tracker</a>
+    <p class="small text-muted-pp">IDs run from {{ track().idRange }}.</p>
+    <a mat-flat-button color="primary" [routerLink]="track().trackerPath">Back to the tracker</a>
   </mat-card-content></mat-card>
 }
 }

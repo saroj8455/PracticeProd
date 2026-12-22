@@ -12,10 +12,13 @@
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
 - DB is seeded (defaults): 1M orders (skewed: customer 1 has 21,647), 2.5M order_items, 949,863 payments, 100k customers, 100,001 users (incl. admin@example.com), 50k products (1 KB description), 1,220 categories (3 levels), 500k audit_log; ~700 MB; seed takes 38 s
 - Frontend live at http://localhost:4200 (Angular 17.3 + Material 17.3 + Bootstrap 5.3 utilities), Nginx proxies `/api`. Read API: `/api/orders`, `/api/orders/{id}`, `/api/dashboard/stats`
-- Tests: backend 11 (Testcontainers), frontend 23 unit (Karma in Docker), `scripts/e2e` UI smoke 69/69 (desktop + phone)
+- Tests: backend 11 (Testcontainers), frontend 25 unit (Karma in Docker), `scripts/e2e` UI smoke 81/81 (desktop + phone)
 - Problems done: **0 / 200**
 
 ## Next step
+Redis & Elasticsearch track is documented and in the UI (`/redis-es`, guide `/redis-es-guide`); not committed yet: the user reviews first.
+Decisions taken as defaults (listed in `docs/07`, user may change them). Next, when asked: R01 (cache) or the Elasticsearch setup step.
+
 All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Clean starting point: tag `base-v1` (pushed).
 
 ## Decisions made (don't re-discuss)
@@ -46,6 +49,7 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 | 2026-12-20 | Angular built/tested only in Docker (`node:20-alpine`, `node_modules` in volume `practiceprod_frontend-node-modules`); user's global Node/nvm untouched |
 | 2026-12-20 | Phone layout: orders table = #(+customer), status, total; detail items hide unit price |
 | 2026-12-20 | Practice guide/tracker shown in the UI straight from `docs/reference` (bind mount, read-only); no backend, no editing from the UI |
+| 2026-12-22 | Redis & Elasticsearch problems are a **second track**: ids R01–R13 / E01–E14, own `redis-es-guide.md` + `redis-es-tracker.csv`; Elasticsearch 8 (not OpenSearch), no Kibana by default, 2 backend replicas only when R03/R04/R11 start (defaults, see docs/07) |
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
@@ -79,6 +83,10 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-22**: Redis & ES track end to end (user request, not committed): `docs/reference/redis-es-guide.md` (27 problems) + tracker CSV, `docs/07` finalised with decisions,
+  UI pages `/redis-es`, `/redis-es/:id`, `/redis-es-guide` (track config in `core/practice.ts`, per-track store cache, sidebar + breadcrumb).
+  Verified: prod build, 25/25 unit tests, 81/81 e2e (12 new), screenshots desktop + phone. Seed product/audit text is too artificial for search: ES problems need their own seed.
+- **2026-12-22**: Wrote the first draft of `docs/07-redis-elasticsearch-problems.md`.
 - **2026-12-20**: Last additions before practising, pushed; tag `base-v1` moved here: sidebar hide/show on desktop (menu button or logo, remembered),
   `/load-tests` page (k6 runs + before/after, via Nginx `/prometheus/api/v1/query`). Fixed the Grafana "Failed requests" panel (one failure showed as 100%).
   Verified: 69/69 e2e, 23/23 unit tests, page with Prometheus down, screenshots desktop + phone.

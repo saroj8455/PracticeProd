@@ -213,6 +213,46 @@ const longTip = await tip('aside.toc a.toc-item[href$="#P062"]');
 ok('truncated guide entry shows the full title in a tooltip', longTip.startsWith('JOIN FETCH + pagination'), longTip);
 const shortTip = await tip('aside.toc a.toc-item[href$="#P061"]');
 ok('guide entry that fits has no tooltip', shortTip === '', shortTip);
+
+// Redis & Elasticsearch track (docs/reference/redis-es-*.{csv,md})
+await d.goto(`${BASE}/redis-es`, { waitUntil: 'networkidle0' });
+await waitRows(d);
+const rRows = await texts(d, 'tr.mat-mdc-row td:first-child');
+ok('Redis & ES tracker lists R01–R13 and E01–E14', rRows.length === 27 && rRows[0] === 'R01' && rRows.at(-1) === 'E14', `${rRows.length} rows`);
+const rCats = await d.$$eval('button.cat', b => b.length);
+ok('Redis & ES tracker shows its 3 categories', rCats === 3, `${rCats} categories`);
+const rNav = await d.$eval('a.nav-item.active', a => a.textContent.trim());
+ok('sidebar highlights Redis & ES tracker', rNav.includes('Redis & ES tracker'), rNav);
+await d.screenshot({ path: `${SHOTS}/18-desktop-redis-es.png` });
+await d.click('tr.mat-mdc-row');
+await d.waitForFunction(() => location.pathname === '/redis-es/R01');
+await d.waitForSelector('.pp-md pre');
+const rTitle = await d.$eval('h1.title', e => e.textContent.replace(/\s+/g, ' ').trim());
+const rCrumb = await d.$eval('header.topbar .crumbs', e => e.textContent.replace(/\s+/g, ' ').trim());
+ok('R01 problem page with its breadcrumb', rTitle.startsWith('R01') && rCrumb.includes('Redis & ES') && rCrumb.includes('R01'), `${rTitle} | ${rCrumb}`);
+await d.screenshot({ path: `${SHOTS}/19-desktop-redis-es-problem.png` });
+await d.goto(`${BASE}/redis-es/R13`, { waitUntil: 'networkidle0' });
+await d.waitForSelector('h1.title');
+await d.click('a[aria-label="Next problem"]');
+await d.waitForFunction(() => location.pathname === '/redis-es/E01' && document.querySelector('h1.title')?.textContent.includes('E01'));
+ok('next after R13 -> E01 (same track)', true);
+const backLink = await d.$eval('a.back', a => a.getAttribute('href'));
+ok('back link goes to the Redis & ES tracker', backLink === '/redis-es', backLink);
+await d.goto(`${BASE}/redis-es-guide#E10`, { waitUntil: 'networkidle0' });
+await d.waitForSelector('article.problem');
+const rArts = await d.$$eval('article.problem', a => a.length);
+ok('Redis & ES guide renders 27 problems', rArts === 27, `${rArts} problems`);
+await sleep(1200);
+const rTop = await d.$eval('#E10', e => Math.round(e.getBoundingClientRect().top));
+ok('Redis & ES guide #E10 deep link scrolls to the problem', rTop >= 0 && rTop < 200, `top ${rTop}px`);
+const openHref = await d.$eval('#E10 a[href*="/redis-es/"]', a => a.getAttribute('href'));
+ok('guide "Open" links to the Redis & ES problem page', openHref === '/redis-es/E10', openHref);
+await d.screenshot({ path: `${SHOTS}/20-desktop-redis-es-guide.png` });
+await d.goto(`${BASE}/practice`, { waitUntil: 'networkidle0' });
+await waitRows(d);
+pRows = await d.$$eval('tr.mat-mdc-row', r => r.length);
+ok('200-problem tracker unchanged after visiting Redis & ES', pRows === 200, `${pRows} rows`);
+
 const missing = await fetch(`${BASE}/reference/nope.md`).then(r => r.status);   // from Node: keeps the browser console clean
 ok('missing reference file -> 404 (no SPA fallback)', missing === 404, String(missing));
 
@@ -310,6 +350,13 @@ await m.goto(`${BASE}/guide`, { waitUntil: 'networkidle0' });
 await m.waitForSelector('article.problem');
 ok('mobile: guide has jump-to menu instead of sidebar', !!(await m.$('mat-select[aria-label="Jump to a section"]')) && !(await m.$('aside.toc')));
 ok('mobile: no horizontal overflow (guide)', await noHScroll(m));
+await m.goto(`${BASE}/redis-es`, { waitUntil: 'networkidle0' });
+await waitRows(m);
+ok('mobile: no horizontal overflow (Redis & ES tracker)', await noHScroll(m));
+await m.goto(`${BASE}/redis-es/E01`, { waitUntil: 'networkidle0' });
+await m.waitForSelector('.pp-md pre');
+ok('mobile: no horizontal overflow (Redis & ES problem)', await noHScroll(m));
+await m.screenshot({ path: `${SHOTS}/21-mobile-redis-es-problem.png` });
 
 await mockMetrics(m);
 await m.goto(`${BASE}/load-tests`, { waitUntil: 'networkidle0' });

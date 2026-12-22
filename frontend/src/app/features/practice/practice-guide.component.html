@@ -1,6 +1,6 @@
-<app-page-header eyebrow="Practice" title="Practice guide"
+<app-page-header [eyebrow]="track.name" [title]="track.key === 'core' ? 'Practice guide' : 'Redis & Elasticsearch guide'"
                  [subtitle]="guide() ? guide()!.categories.length + ' categories · ' + problemCount() + ' problems · Symptom, root cause, fix, verify, practice' : 'Loading the guide…'">
-  <a mat-stroked-button routerLink="/practice"><mat-icon>checklist</mat-icon> Tracker</a>
+  <a mat-stroked-button [routerLink]="track.trackerPath"><mat-icon>checklist</mat-icon> Tracker</a>
 </app-page-header>
 
 @if (error(); as message) {
@@ -64,7 +64,7 @@
               <article class="problem p-3 p-md-4" [id]="p.id" [class.border-bottom]="!last">
                 <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                   <h3 class="m-0"><span class="pid">{{ p.id }}</span> {{ p.title }}</h3>
-                  <a mat-button color="primary" [routerLink]="['/practice', p.id]">Open <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+                  <a mat-button color="primary" [routerLink]="[track.trackerPath, p.id]">Open <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-3">
                   <app-status-chip [status]="p.env" /><app-status-chip [status]="p.difficulty" />

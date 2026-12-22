@@ -1,4 +1,4 @@
-import { parseCsv, parseGuide, parseTracker, sectionize, summarize } from './practice';
+import { TRACKS, parseCsv, parseGuide, parseTracker, sectionize, summarize, trackOf } from './practice';
 
 describe('practice parsers', () => {
   it('parseCsv handles quotes, escaped quotes, commas and CRLF', () => {
@@ -46,5 +46,22 @@ describe('practice parsers', () => {
 
   it('sectionize puts each inline label on its own paragraph', () => {
     expect(sectionize('**Symptom:** a. **Root cause:** b.')).toBe('**Symptom:** a.\n\n**Root cause:** b.');
+  });
+
+  it('reads the Redis & Elasticsearch track (R01, E01 ids) and ignores other ids', () => {
+    const csv = ['ID,Category,Problem,Env,Difficulty,Status', 'R01,Redis,Cache,Prod,Medium,', 'E14,Elasticsearch,Bulk,Prod,Medium,Done',
+                 'X01,Other,No,Prod,Easy,', 'R1,Redis,Short id,Prod,Easy,'].join('\n');
+    expect(parseTracker(csv).map(r => r.id)).toEqual(['R01', 'E14']);
+    const g = parseGuide(['# T', '## 1. Redis (R01–R02)', '### R01 · Cache (Prod · Medium · Cache-aside)', 'a',
+                          '## 2. Elasticsearch (E01–E01)', '### E01 · Search (Prod · Hard)', 'b'].join('\n'));
+    expect(g.categories.map(c => [c.title, c.range, c.problems.map(p => p.id)]))
+      .toEqual([['Redis', 'R01–R02', ['R01']], ['Elasticsearch', 'E01–E01', ['E01']]]);
+    expect(g.categories[0].problems[0].tag).toBe('Cache-aside');
+  });
+
+  it('trackOf picks the track from the id', () => {
+    expect(trackOf('r01')).toBe(TRACKS['redis-es']);
+    expect(trackOf('E14')).toBe(TRACKS['redis-es']);
+    expect(trackOf('P061')).toBe(TRACKS.core);
   });
 });

@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { BehaviorSubject, catchError, of, switchMap, tap } from 'rxjs';
 import { PracticeStore } from '../../core/practice.store';
-import { Guide, GuideCategory, sectionize } from '../../core/practice';
+import { Guide, GuideCategory, TRACKS, Track, sectionize } from '../../core/practice';
 import { errorMessage } from '../../core/error.interceptor';
 import { isHandsetSignal } from '../../core/layout';
 import { PageHeaderComponent } from '../../shared/page-header.component';
@@ -19,7 +19,7 @@ import { MarkdownComponent } from '../../shared/markdown.component';
 import { StatusChipComponent } from '../../shared/status-chip.component';
 
 /**
- * /guide: the whole practice guide (docs/reference/practice-guide.md) with a table of contents.
+ * /guide and /redis-es/guide: a whole guide (docs/reference/practice-guide.md or redis-es-guide.md) with a table of contents.
  * Problems are rendered as separate blocks with ids, so /guide#P061 deep-links to one problem.
  * The page scrolls inside mat-sidenav-content (not window), so fragments are scrolled into view by hand.
  */
@@ -37,6 +37,7 @@ export class PracticeGuideComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject(ElementRef<HTMLElement>);
 
+  readonly track: Track = TRACKS[this.route.snapshot.data['track'] as Track['key']] ?? TRACKS.core;
   readonly isHandset = isHandsetSignal();
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -46,7 +47,7 @@ export class PracticeGuideComponent {
 
   readonly guide = toSignal(this.reload$.pipe(
     tap(() => { this.loading.set(true); this.error.set(null); }),
-    switchMap(() => this.store.guide().pipe(catchError((e: HttpErrorResponse) => {
+    switchMap(() => this.store.guide(this.track).pipe(catchError((e: HttpErrorResponse) => {
       this.error.set(errorMessage(e)); return of<Guide | null>(null);
     }))),
     tap(() => this.loading.set(false))), { initialValue: null });

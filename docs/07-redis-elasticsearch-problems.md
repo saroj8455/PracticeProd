@@ -1,0 +1,128 @@
+# 07 · Problems solved with Redis and Elasticsearch
+
+Production problems where the usual fix is **Redis** or **Elasticsearch**: what users see, why the database or the JVM alone
+doesn't cope, which feature solves it, and how to reproduce it in this project.
+
+- **Full write-up per problem** (symptom, root cause, fix with code, verify, practice): `docs/reference/redis-es-guide.md`
+- **Progress:** `docs/reference/redis-es-tracker.csv` (same columns as the 200-problem tracker)
+- **In the UI:** sidebar → *Redis & ES tracker* (`/redis-es`, problem pages `/redis-es/R01`) and *Redis & ES guide* (`/redis-es-guide#E10`)
+- This file is the overview and the plan. The problems themselves aren't built yet: each one gets its own broken/fixed branches.
+
+- **Already in the 200-problem guide** (don't duplicate): Redis caching failures P141–P150, distributed lock P121,
+  big sessions P034, slow `LIKE '%term%'` P068, hot row P160. This doc links to them where they overlap.
+- **Rule of thumb:** measure first. Many of these problems also have a Postgres-only fix (last section). Bring in Redis or
+  Elasticsearch when that fix stops scaling, and show it with numbers.
+
+## Where the project stands
+
+| | Redis | Elasticsearch |
+|---|---|---|
+| Running | ✅ Redis 7.4 (`allkeys-lru`, 256 MB, password) | ❌ not in the stack |
+| Spring | `spring-boot-starter-data-redis` already on the classpath, cache off (`spring.cache.type=none`) | Would need `spring-boot-starter-data-elasticsearch` |
+| Data for demos | Good enough: 1M orders, 2.5M order items, 100k customers | **Not good enough:** product descriptions are random hex, only 10 product types ("Phone Model 1"), 10 cities, audit details are placeholders |
+| Memory | ~8 MB used | Needs ~1 GB (+1 GB for Kibana). The running stack uses ~2 GB of the ~8 GB Docker has |
+
+Measured in this project so far: `/api/dashboard/stats` p95 ≈ 1 s with 5 users, and the Hikari pool fills up (10/10) under
+the 20-user smoke test (p95 ≈ 2.3 s). That is the natural "before" number for R01.
+
+---
+
+## Part A · Redis
+
+| # | Problem (what users see) | Why the DB or JVM alone fails | Redis feature | Reproduce here | Measure |
+|---|---|---|---|---|---|
+| R01 | Dashboard and product pages are slow; the DB is busy with the same reads again and again | Every request re-runs the same `GROUP BY` / join; the pool fills up | Cache-aside with TTL (`@Cacheable` + `RedisCacheManager`), JSON values | `/api/dashboard/stats` (1 s, 3 aggregates over 1M rows) under k6 | p95, DB queries/s, Hikari pending, hit ratio |
+| R02 | One client floods the API, everybody gets slow | An in-memory limiter counts per pod, so 3 pods allow 3× the limit; a DB counter is too slow | Rate limit: `INCR` + `EXPIRE` (fixed window), or a Lua token bucket / `ZSET` sliding window | 1 noisy k6 user + 5 normal users against `/api/orders` | p95 of the normal users, number of 429 responses |
+| R03 | Users are logged out after a deploy or when a request hits another pod | Sessions live in one JVM's memory (sticky sessions, P034) | Spring Session on Redis (`spring-session-data-redis`) | 2 backend replicas behind Nginx, log in, kill one | logins lost: before vs after |
+| R04 | The same scheduled job runs twice when there are 2 pods (double emails, double charges) | `@Scheduled` runs on every instance; a DB row lock is held for the whole job | Lock with `SET key token NX PX ttl` + release only with your own token (Lua), or ShedLock / Redisson (P121 covers the broken lock) | Nightly report job on 2 replicas | runs per schedule (2 → 1) |
+| R05 | Double-clicked "Pay" or a retried request creates two orders | No uniqueness for "the same request"; a DB unique key only works if the client sends one | Idempotency key: `SET idem:{key} NX EX 86400`, store the first response, replay it | k6 sends the same POST twice in parallel | duplicate rows created (1 → 0) |
+| R06 | "Views" or "likes" counter makes every request wait | All requests update **one** row: lock queue (hot row, P160) | `INCR` in Redis + flush to the DB every N seconds | `POST /products/1/view` with 50 users | p95, lock waits in `pg_stat_activity` |
+| R07 | "Top 10 products right now" takes seconds | `GROUP BY` over 2.5M `order_item` rows on every page view | Sorted set: `ZINCRBY` on each sale, `ZREVRANGE 0 9` to read | Top sellers endpoint, SQL vs ZSET | p95 (seconds → ms) |
+| R08 | Flash sale oversells: stock goes negative | Read-then-write races; `SELECT ... FOR UPDATE` serialises all buyers on one row | Atomic Lua "check and decrement" on `stock:{id}`; write the order afterwards | 200 users buy a product with 10 in stock | items sold vs stock, p95 |
+| R09 | OTP / password-reset codes: table keeps growing, expiry checks are buggy | Needs a cleanup job; expiry is checked in code | Keys with TTL (`SET otp:{user} code EX 300`), attempt counter with `INCR` | OTP endpoints with expiry and 5-attempt limit | rows left behind, expiry correctness |
+| R10 | "Unique visitors today" query is slow and grows forever | `COUNT(DISTINCT user_id)` over a big events table | HyperLogLog: `PFADD` / `PFCOUNT` (12 KB per counter, ~0.8% error) | Count unique customers per day across 1M orders | query time, memory, error % |
+| R11 | Pods show different data after an update (P145) | Each pod has its own local cache; the evict runs on one pod only | Redis pub/sub message "evict key X" to all pods (or a shared Redis cache only) | 2 replicas with a Caffeine cache, update a price | stale reads after an update |
+| R12 | Duplicate events: the same webhook or Kafka message is processed twice | At-least-once delivery; no record of what was handled | `SET seen:{eventId} NX EX` before processing | Replay the same Kafka message 3 times | side effects per message (3 → 1) |
+| R13 | "Recently viewed" or activity feed slows the main DB | Insert + `ORDER BY ... LIMIT` per user on a busy table | Capped list: `LPUSH` + `LTRIM 0 19` | Recently viewed products per customer | p95, rows written |
+
+**New problems that Redis brings** (practise them after the matching item above; most are already in the guide):
+cache stampede P142 · penetration P143 · avalanche P144 · out of memory P146 · stale data after a deploy P147 ·
+`KEYS *` / slow commands P148 · big or hot keys P149 · forgetting to evict P141 · Redis down = app down
+(timeouts and a fallback to the DB, needs a test with Redis stopped).
+
+---
+
+## Part B · Elasticsearch
+
+| # | Problem (what users see) | Why Postgres struggles | Elasticsearch feature | Reproduce here | Measure |
+|---|---|---|---|---|---|
+| E01 | Product search takes seconds and the results are in random order | `ILIKE '%term%'` can't use a B-tree index (P068): full scan; no relevance ranking | Inverted index, BM25 ranking, `multi_match` on name + description | Search 50k products by word (needs realistic product text) | p95; result quality on a fixed list of 10 queries |
+| E02 | "iphne", "tshirt" or "mobile" find nothing | Exact matching only; no typo tolerance or synonyms | `fuzziness: AUTO`, synonym filter (`mobile, phone, smartphone`) | Fixed list of misspelled queries | % of queries that find the right product |
+| E03 | Search box needs suggestions while typing, but each key press costs 300 ms | A prefix query per keystroke on a big table | `search_as_you_type` field / edge n-grams, or a completion suggester | Autocomplete endpoint + Angular search box (pairs with P197) | p95 per keystroke (target < 50 ms) |
+| E04 | Filters with counts ("Phones (120)", price ranges) make the page slow | One `GROUP BY` per facet, each over the filtered result | One search request with `terms` and `range` aggregations | Category + price facets beside the search results | p95 page load, queries per page (N → 1) |
+| E05 | Best-selling products are buried on page 3 | `ORDER BY` can't mix text relevance with popularity | `function_score` / `rank_feature`: text score × sales / rating | Add a `sales_count` field from `order_item` | position of known best sellers in the results |
+| E06 | Support can't search orders by customer name, city or product | Needs joins across 4 tables + `LIKE`; slow and hard to extend | Denormalised `orders` index: one document per order with customer + items | Index 1M orders, search "Kabir Mumbai headphones" | p95, query complexity |
+| E07 | Searching logs or the audit trail ("who changed order 42?") is slow | `LIKE` over 500k+ text rows; time-range + text together | Log or audit index with a date field, time-based indices | Index `audit_log` (realistic `details` needed) | p95 for text + time-range queries |
+| E08 | Charts over months of data time out | Heavy SQL aggregates over 1M orders on every view | `date_histogram` + `sum` aggregations (or keep SQL with a materialised view: compare both) | Orders and revenue per day for a year | p95 per chart |
+| E09 | Page 500 of the search results is very slow or fails | Deep `from/size` paging (like `OFFSET`, P069) | `search_after` + point in time (PIT); `max_result_window` | Page through all results of a broad query | time for page 1 vs page 500 |
+
+**New problems that Elasticsearch brings** (each one is a good practice problem on its own):
+
+| # | Problem | Fix |
+|---|---|---|
+| E10 | Search shows an old price or a deleted product: index out of sync with the DB | Don't write to DB + ES in one request (dual write). Use the outbox (`outbox_event` table already exists) or CDC, then a consumer updates ES |
+| E11 | Changing a field mapping needs downtime | Reindex into a new index, then switch an **alias** with no downtime |
+| E12 | A product saved a moment ago isn't found yet | Near real-time: `refresh_interval` (1 s default); don't force a refresh on every write; set the UI's expectations |
+| E13 | Cluster slows down or goes red: mapping explosion, too many shards, heap pressure | Strict mappings (`dynamic: strict`), sensible shard count, `_cat` APIs and heap monitoring |
+| E14 | Bulk indexing of 1M orders takes an hour | `_bulk` with batches of 1–5k docs, `refresh_interval: -1` and no replicas during the load |
+
+---
+
+## When you don't need them (try these first)
+
+| Problem | Postgres / JVM fix | When Redis / ES still wins |
+|---|---|---|
+| Slow repeated reads (R01) | Missing index, smaller query, materialised view, local Caffeine cache | Several pods need the same cache, or the DB is the bottleneck |
+| `LIKE '%term%'` (E01) | `pg_trgm` GIN index; `tsvector` full-text search | Typos, synonyms, ranking, facets, autocomplete all at once |
+| Facets / charts (E04, E08) | Indexes + materialised views refreshed on a schedule | Many filter combinations, near real-time counts |
+| Job runs twice (R04) | `pg_advisory_lock` or ShedLock with a JDBC table | No shared DB, or many short-lived locks |
+| Queue of jobs | `SELECT ... FOR UPDATE SKIP LOCKED` | Very high throughput (or use the existing Kafka) |
+| Hot counter (R06) | Batch the updates in memory, write every few seconds | Several pods add to the same counter |
+
+Practising the Postgres version first and Redis/ES second gives two "after" numbers per problem and a stronger interview story.
+
+---
+
+## Implementation plan
+
+**Done (docs + UI):** the guide and tracker files above, shown in the app next to the 200 problems. Nothing else in the
+stack changed.
+
+**Decisions** (my defaults, 2026-12-22; say if you want any changed):
+
+| Question | Decision | Why |
+|---|---|---|
+| Numbering | Separate **R01–R13 / E01–E14**, own tracker file | The 200-problem guide and its progress stay untouched |
+| Elasticsearch or OpenSearch | **Elasticsearch 8.x** | Spring Boot 3.5 manages its client; Spring Data Elasticsearch support |
+| Kibana | **Not by default**: curl / REST (`_cat`, `_search`) and Grafana | Saves ~1 GB of RAM; can be added to the same profile later |
+| Scope | All 27 documented; build them **one by one**, like the P-problems | Same workflow as P001 |
+| Two backend replicas (R03, R04, R11) | Added **when the first of those problems starts** | Not needed for anything before that |
+
+**1. Elasticsearch setup (one step on `main`, before E01)**
+- Compose service `elasticsearch` in a profile `search` (single node, security off locally, heap 512 MB, port and heap from `.env`).
+  Start only when needed: `docker compose --profile search up -d`.
+- `spring-boot-starter-data-elasticsearch`. The ES health check must not make the backend's readiness fail when the
+  profile isn't running.
+- **Realistic catalogue seed** `scripts/seed/search-catalog.sql`: product names, brands, descriptions and categories from
+  word lists (fixed `setseed`, so the same data every run), in its own table so the base seed and other problems' numbers don't change.
+- Optional: Redis exporter and ES metrics in Prometheus/Grafana, so cache hit ratio and heap show up next to the k6 numbers.
+
+**2. Suggested order**
+1. **R01** cache (biggest measured win today, Redis is already running) → then P142–P144 on top of it.
+2. **R02** rate limit, **R05** idempotency, **R08** flash sale: atomic operations and Lua.
+3. **R04** lock, **R03** sessions, **R11** pub/sub: need 2 backend replicas.
+4. Elasticsearch setup → **E01** search (after the Postgres `pg_trgm` version, P068) → **E02** typos/synonyms → **E03** autocomplete → **E04** facets.
+5. **E10** sync via the outbox → **E11** alias reindex → **E14** bulk → **E06** order search → the rest.
+
+**3. Per problem:** same workflow as P001 (`docs/05`): broken branch → k6 script `load-tests/r01.js` → fixed branch →
+before/after on the Load tests page → update the row in `redis-es-tracker.csv`.

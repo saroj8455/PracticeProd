@@ -3,11 +3,47 @@
  * Pure functions, no Angular: easy to unit test.
  */
 
+/**
+ * A set of practice problems with its own guide and tracker file: the 200 P-problems, and the
+ * Redis & Elasticsearch problems (R01–R13, E01–E14). Pages get the track from their route data.
+ */
+export interface Track {
+  key: 'core' | 'redis-es';
+  name: string;          // "Practice", "Redis & Elasticsearch"
+  guideFile: ReferenceFile;
+  trackerFile: ReferenceFile;
+  trackerPath: string;   // tracker page; problem pages are trackerPath/:id
+  guidePath: string;
+  idRange: string;       // for "not found" messages
+  searchHint: string;
+  subtitle: string;
+}
+
+export type ReferenceFile = 'practice-tracker.csv' | 'practice-guide.md' | 'redis-es-tracker.csv' | 'redis-es-guide.md';
+
+export const TRACKS: Record<Track['key'], Track> = {
+  core: { key: 'core', name: 'Practice', guideFile: 'practice-guide.md', trackerFile: 'practice-tracker.csv',
+          trackerPath: '/practice', guidePath: '/guide', idRange: 'P001 to P200', searchHint: 'Search P061, N+1, Kafka…',
+          subtitle: '200 real prod & dev problems: break it, measure, fix, measure again.' },
+  'redis-es': { key: 'redis-es', name: 'Redis & Elasticsearch', guideFile: 'redis-es-guide.md', trackerFile: 'redis-es-tracker.csv',
+          trackerPath: '/redis-es', guidePath: '/redis-es-guide', idRange: 'R01 to R13 and E01 to E14',
+          searchHint: 'Search R01, cache, autocomplete…',
+          subtitle: 'Production problems solved with Redis or Elasticsearch: break it, measure, fix, measure again.' },
+};
+
+/** P061 -> core, R01 / E05 -> redis-es */
+export function trackOf(id: string): Track {
+  return /^[RE]\d{2}$/i.test(id.trim()) ? TRACKS['redis-es'] : TRACKS.core;
+}
+
+/** Problem ids of every track: P001–P200, R01–R99, E01–E99 */
+export const PROBLEM_ID = /^(?:P\d{3}|[RE]\d{2})$/;
+
 export type ProblemStatus = 'Not started' | 'In progress' | 'Done' | string;
 
 /** One row of practice-tracker.csv */
 export interface TrackerRow {
-  id: string;            // P001
+  id: string;            // P001, R01, E01
   category: string;
   problem: string;
   env: string;           // Prod | Dev
@@ -74,7 +110,7 @@ export function parseTracker(text: string): TrackerRow[] {
   const header = rows.findIndex(r => r[0]?.trim() === 'ID');
   if (header < 0) return [];
   return rows.slice(header + 1)
-    .filter(r => /^P\d{3}$/.test(r[0]?.trim() ?? ''))
+    .filter(r => PROBLEM_ID.test(r[0]?.trim() ?? ''))
     .map(r => {
       const c = (i: number) => (r[i] ?? '').trim();
       return { id: c(0), category: c(1), problem: c(2), env: c(3), difficulty: c(4), status: c(5) || 'Not started',
@@ -97,10 +133,10 @@ export function statusKey(status: string): string {
 
 export function isDone(status: string): boolean { return statusKey(status) === 'done'; }
 
-const CATEGORY = /^## (\d+)\. (.+?)\s*\((P\d{3}.P\d{3})\)\s*$/;
-const PROBLEM = /^### (P\d{3}) · (.+) \((Prod|Dev) · (Easy|Medium|Hard)(?: · (.+))?\)\s*$/;
+const CATEGORY = /^## (\d+)\. (.+?)\s*\(((?:P\d{3}|[RE]\d{2}).(?:P\d{3}|[RE]\d{2}))\)\s*$/;
+const PROBLEM = /^### (P\d{3}|[RE]\d{2}) · (.+) \((Prod|Dev) · (Easy|Medium|Hard)(?: · (.+))?\)\s*$/;
 
-/** Splits the guide into intro, 12 categories with their problems, and the closing note. */
+/** Splits a guide into intro, categories with their problems, and the closing note. */
 export function parseGuide(text: string): Guide {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const guide: Guide = { title: '', intro: '', outro: '', categories: [] };

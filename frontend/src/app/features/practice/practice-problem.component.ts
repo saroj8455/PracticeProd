@@ -8,14 +8,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
 import { PracticeStore } from '../../core/practice.store';
-import { GuideProblem, TrackerRow, sectionize } from '../../core/practice';
+import { GuideProblem, TrackerRow, sectionize, trackOf } from '../../core/practice';
 import { errorMessage } from '../../core/error.interceptor';
 import { MarkdownComponent } from '../../shared/markdown.component';
 import { StatusChipComponent } from '../../shared/status-chip.component';
 
 interface ProblemView { problem: GuideProblem | null; row: TrackerRow | null; prev: string | null; next: string | null; }
 
-/** /practice/P061: one problem from the guide, plus its tracker row, with previous/next navigation. */
+/** /practice/P061 or /redis-es/R01: one problem from its track's guide, plus its tracker row, with previous/next navigation. */
 @Component({
   selector: 'app-practice-problem',
   standalone: true,
@@ -29,13 +29,15 @@ export class PracticeProblemComponent {
   /** route param, bound by withComponentInputBinding */
   readonly id = input.required<string>();
   readonly problemId = computed(() => this.id().trim().toUpperCase());
+  /** the id decides the track, so /practice/R01 still finds R01 */
+  readonly track = computed(() => trackOf(this.problemId()));
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
   readonly view = toSignal(toObservable(this.problemId).pipe(
     tap(() => { this.loading.set(true); this.error.set(null); }),
-    switchMap(id => combineLatest([this.store.guide(), this.store.tracker()]).pipe(
+    switchMap(id => combineLatest([this.store.guide(trackOf(id)), this.store.tracker(trackOf(id))]).pipe(
       map(([guide, rows]): ProblemView => {
         const all = guide.categories.flatMap(c => c.problems);
         const i = all.findIndex(p => p.id === id);

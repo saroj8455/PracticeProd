@@ -13,7 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { BehaviorSubject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { PracticeStore } from '../../core/practice.store';
-import { TrackerRow, isDone, statusKey, summarize } from '../../core/practice';
+import { TRACKS, Track, TrackerRow, isDone, statusKey, summarize } from '../../core/practice';
 import { errorMessage } from '../../core/error.interceptor';
 import { isHandsetSignal } from '../../core/layout';
 import { PageHeaderComponent } from '../../shared/page-header.component';
@@ -39,7 +39,10 @@ export function applyFilter(rows: TrackerRow[], f: TrackerFilter): TrackerRow[] 
 
 interface CategoryProgress { name: string; total: number; done: number; inProgress: number; }
 
-/** /practice: progress summary and the filterable list of the 200 problems (docs/reference/practice-tracker.csv). */
+/**
+ * /practice and /redis-es: progress summary and the filterable list of one track's problems
+ * (docs/reference/practice-tracker.csv or redis-es-tracker.csv; the route's data.track picks it).
+ */
 @Component({
   selector: 'app-practice-tracker',
   standalone: true,
@@ -53,6 +56,7 @@ export class PracticeTrackerComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  readonly track: Track = TRACKS[this.route.snapshot.data['track'] as Track['key']] ?? TRACKS.core;
   readonly isHandset = isHandsetSignal();
   readonly columns = computed(() => this.isHandset()
     ? ['id', 'problem', 'status']
@@ -68,7 +72,7 @@ export class PracticeTrackerComponent {
 
   readonly rows = toSignal(this.reload$.pipe(
     tap(() => { this.loading.set(true); this.error.set(null); }),
-    switchMap(() => this.store.tracker().pipe(catchError((e: HttpErrorResponse) => {
+    switchMap(() => this.store.tracker(this.track).pipe(catchError((e: HttpErrorResponse) => {
       this.error.set(errorMessage(e)); return of<TrackerRow[] | null>(null);
     }))),
     tap(() => this.loading.set(false))), { initialValue: null });
@@ -99,7 +103,7 @@ export class PracticeTrackerComponent {
 
   refresh(): void { this.store.reset(); this.reload$.next(); }
 
-  open(row: TrackerRow): void { this.router.navigate(['/practice', row.id]); }
+  open(row: TrackerRow): void { this.router.navigate([this.track.trackerPath, row.id]); }
 
   percent(part: number, total: number): number { return total ? Math.round((part / total) * 100) : 0; }
 }

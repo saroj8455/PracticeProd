@@ -1,6 +1,6 @@
-<app-page-header eyebrow="Practice" title="Practice tracker"
-                 subtitle="200 real prod & dev problems: break it, measure, fix, measure again.">
-  <a mat-stroked-button routerLink="/guide"><mat-icon>menu_book</mat-icon> Read the guide</a>
+<app-page-header [eyebrow]="track.name" [title]="track.key === 'core' ? 'Practice tracker' : 'Redis & Elasticsearch tracker'"
+                 [subtitle]="track.subtitle">
+  <a mat-stroked-button [routerLink]="track.guidePath"><mat-icon>menu_book</mat-icon> Read the guide</a>
   <button mat-flat-button color="primary" (click)="refresh()" [disabled]="loading()"><mat-icon>refresh</mat-icon> Refresh</button>
 </app-page-header>
 
@@ -20,7 +20,7 @@
     </div>
     <div class="value tabular">{{ summary().percent }}<small>%</small></div>
     <mat-progress-bar mode="determinate" [value]="summary().percent" />
-    <div class="foot mt-2"><b>{{ summary().done }}</b> of {{ summary().total || 200 }} problems done</div>
+    <div class="foot mt-2"><b>{{ summary().done }}</b> of {{ summary().total }} problems done</div>
   </mat-card-content></mat-card>
   <mat-card class="pp-card kpi"><mat-card-content>
     <div class="d-flex justify-content-between align-items-start">
@@ -66,7 +66,7 @@
   <div class="filters px-3 px-md-4 pt-3">
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
       <mat-icon matPrefix>search</mat-icon>
-      <input matInput placeholder="Search P061, N+1, Kafka…" aria-label="Search problems"
+      <input matInput [placeholder]="track.searchHint" aria-label="Search problems"
              [value]="filter().q" (input)="setFilter({ q: $any($event.target).value })" />
     </mat-form-field>
     <mat-form-field appearance="outline" subscriptSizing="dynamic" [matTooltip]="filter().category">
@@ -108,7 +108,7 @@
     <table mat-table [dataSource]="filtered()" class="w-100 pp-table" [class.compact]="isHandset()">
       <ng-container matColumnDef="id">
         <th mat-header-cell *matHeaderCellDef>ID</th>
-        <td mat-cell *matCellDef="let r"><a class="pp-link tabular" [routerLink]="['/practice', r.id]" (click)="$event.stopPropagation()">{{ r.id }}</a></td>
+        <td mat-cell *matCellDef="let r"><a class="pp-link tabular" [routerLink]="[track.trackerPath, r.id]" (click)="$event.stopPropagation()">{{ r.id }}</a></td>
       </ng-container>
       <ng-container matColumnDef="problem">
         <th mat-header-cell *matHeaderCellDef>Problem</th>

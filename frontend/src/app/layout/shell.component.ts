@@ -19,9 +19,11 @@ type Health = { state: 'checking' } | { state: 'up'; ms: number } | { state: 'do
 
 const SECTION_LABELS: Record<string, string> = {
   dashboard: 'Overview', orders: 'Orders', system: 'System', practice: 'Tracker', guide: 'Guide',
-  'load-tests': 'Load tests',
+  'load-tests': 'Load tests', 'redis-es': 'Redis & ES', 'redis-es-guide': 'Redis & ES guide',
 };
-const SECTION_GROUPS: Record<string, string> = { practice: 'Practice', guide: 'Practice', 'load-tests': 'Practice', system: 'Platform' };
+const SECTION_GROUPS: Record<string, string> = {
+  practice: 'Practice', guide: 'Practice', 'load-tests': 'Practice', 'redis-es': 'Practice', 'redis-es-guide': 'Practice', system: 'Platform',
+};
 
 const MENU_KEY = 'pp.menuOpen';
 function readMenuOpen(): boolean {
@@ -61,6 +63,8 @@ export class ShellComponent {
   readonly practice: NavItem[] = [
     { path: '/practice', label: 'Tracker', icon: 'checklist' },
     { path: '/guide', label: 'Guide', icon: 'menu_book' },
+    { path: '/redis-es', label: 'Redis & ES tracker', icon: 'bolt' },
+    { path: '/redis-es-guide', label: 'Redis & ES guide', icon: 'manage_search' },
     { path: '/load-tests', label: 'Load tests', icon: 'speed' },
   ];
   readonly platform: NavItem[] = [
@@ -73,14 +77,13 @@ export class ShellComponent {
     map(e => e.urlAfterRedirects), startWith(this.router.url)), { initialValue: '/' });
   readonly section = computed(() => SECTION_LABELS[this.url().split(/[/?#]/)[1]] ?? 'Not found');
   readonly group = computed(() => SECTION_GROUPS[this.url().split(/[/?#]/)[1]] ?? 'Workspace');
-  /** detail crumb: /orders/42 -> Orders > #42, /practice/P061 -> Tracker > P061 */
+  /** detail crumb: /orders/42 -> Orders > #42, /practice/P061 -> Tracker > P061, /redis-es/R01 -> Redis & ES > R01 */
   readonly detail = computed(() => {
-    const m = this.url().match(/^\/(orders|practice)\/([^/?#]+)/);
+    const m = this.url().match(/^\/(orders|practice|redis-es)\/([^/?#]+)/);
     if (!m) return null;
     const [, section, id] = m;
-    return section === 'orders'
-      ? { parent: 'Orders', link: '/orders', label: '#' + id }
-      : { parent: 'Tracker', link: '/practice', label: decodeURIComponent(id).toUpperCase() };
+    if (section === 'orders') return { parent: 'Orders', link: '/orders', label: '#' + id };
+    return { parent: SECTION_LABELS[section], link: '/' + section, label: decodeURIComponent(id).toUpperCase() };
   });
 
   /** API health, polled every 30 s without popping error snackbars */

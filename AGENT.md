@@ -8,6 +8,7 @@ A Dockerized **Java 21 + Spring Boot 3.5 + Angular 17** base project for practis
 (P001–P200). For each problem: build it broken → measure → fix → measure → record the numbers.
 - Problem definitions: `docs/reference/practice-guide.md` (search `### P061`)
 - Progress tracker: `docs/reference/practice-tracker.csv`
+- Redis & Elasticsearch track (R01–R13, E01–E14): `docs/reference/redis-es-guide.md` + `redis-es-tracker.csv`, overview/plan in `docs/07`
 - Plan and phases: `docs/04-build-plan.md`
 
 ## 2. Hard rules
@@ -72,7 +73,7 @@ docker compose down                  # stop (keeps volumes); add -v to wipe data
 cd backend && ./mvnw test            # tests (Testcontainers; needs JAVA_HOME=JDK 21, see rule 3)
 curl localhost:8080/api/ping         # smoke check
 docker compose up -d --build frontend # rebuild the Angular app (Node 20 inside Docker)
-(cd scripts/e2e && npm install && npm test)   # UI smoke test, 69 checks: run before handing work back
+(cd scripts/e2e && npm install && npm test)   # UI smoke test, 81 checks: run before handing work back
 docker compose run --rm -e TEST_ID=p061-before k6 run smoke.js   # load test → page /load-tests or Grafana (docs/06)
 docker compose -f docker-compose.yml -f docker-compose.profiling.yml up -d --build backend   # profiling mode on (JMX 9010, jcmd); off: up -d backend
 docker compose run --rm seed         # DESTRUCTIVE: truncate + reseed (~40 s, 1M orders); needs backend started once (Flyway)
