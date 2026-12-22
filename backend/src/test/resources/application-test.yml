@@ -1,9 +1,13 @@
 # Tests reuse the committed template so they also run where the real .env doesn't exist (e.g. CI).
-# The database comes from Testcontainers (@ServiceConnection), not from these values.
+# Postgres and Redis come from Testcontainers (@ServiceConnection), not from these values.
 spring:
   config:
     import: optional:file:../.env.example[.properties]
-# No Redis container in this test: drop redis from readiness instead of failing the context
+  # Elasticsearch is never started for tests: a closed port, so a locally running instance can't leak in
+  elasticsearch:
+    uris: http://localhost:1
+    connection-timeout: 500ms
+# Readiness stays as it was for these tests: db only
 management:
   health:
     redis:

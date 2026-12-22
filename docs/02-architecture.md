@@ -104,6 +104,7 @@ bugs in `problems/pNNN`. Known slow spot: order detail ~0.5 s, because the naive
 | `/practice/P061` | that problem from the guide + its tracker row, prev/next, suggested branch names |
 | `/guide` (`#P061` deep link) | the whole guide with a table of contents |
 | `/redis-es`, `/redis-es/R01`, `/redis-es-guide` | the same three pages for the Redis & Elasticsearch track (`redis-es-tracker.csv`, `redis-es-guide.md`); the route's `data.track` / the id prefix picks the files (`TRACKS` in `core/practice.ts`) |
+| `/redis-es-lab` (branch `redis-es-lab` only) | runs the broken and fixed version of R01, R02, R05, R07, R08, R10, E01–E04 side by side (`features/lab/`, backend `problems/r0N`, `problems/e0N`, `problems/lab`) |
 | `/load-tests` (`?before=&after=`) | k6 runs from Prometheus and a before/after comparison. Nginx proxies only `GET /prometheus/api/v1/query`; parsing in `core/load-tests.ts` |
 
 `docs/reference/` is bind-mounted **read-only** into the frontend container at `/reference/` (Nginx: `no-cache`, real 404s,

@@ -1,0 +1,74 @@
+<app-page-header eyebrow="Redis & Elasticsearch" title="Redis & ES lab"
+                 subtitle="Run the broken and the fixed version of each problem side by side, on this project's real data.">
+  <a mat-stroked-button routerLink="/redis-es-guide"><mat-icon>menu_book</mat-icon> Guide</a>
+  <button mat-flat-button color="primary" (click)="refresh()"><mat-icon>refresh</mat-icon> Refresh status</button>
+</app-page-header>
+
+@if (statusError(); as message) {
+  <mat-card class="pp-card mb-4"><mat-card-content class="d-flex align-items-center gap-3 py-3">
+    <span class="pp-icon-tile pp-tile-rose"><mat-icon>cloud_off</mat-icon></span>
+    <div class="flex-grow-1"><div class="fw-semibold">Lab status unavailable</div><div class="small text-muted-pp">{{ message }}</div></div>
+  </mat-card-content></mat-card>
+}
+
+<!-- what's running -->
+<section class="status mb-4">
+  <mat-card class="pp-card"><mat-card-content class="d-flex gap-3 align-items-center">
+    <span class="pp-icon-tile" [class.pp-tile-mint]="status()?.redis?.up" [class.pp-tile-rose]="status() && !status()!.redis.up"><mat-icon>bolt</mat-icon></span>
+    <div class="min-w-0"><div class="label">Redis</div>
+      <div class="fw-semibold" data-test="redis-state">{{ status() ? (status()!.redis.up ? 'Up · ' + status()!.redis.version : 'Down') : 'Checking…' }}</div>
+      <div class="small text-muted-pp">{{ status()?.redis?.detail }}</div></div>
+  </mat-card-content></mat-card>
+  <mat-card class="pp-card"><mat-card-content class="d-flex gap-3 align-items-center">
+    <span class="pp-icon-tile" [class.pp-tile-mint]="status()?.elasticsearch?.up" [class.pp-tile-amber]="status() && !status()!.elasticsearch.up"><mat-icon>manage_search</mat-icon></span>
+    <div class="min-w-0"><div class="label">Elasticsearch</div>
+      <div class="fw-semibold" data-test="es-state">{{ status() ? (status()!.elasticsearch.up ? 'Up · ' + status()!.elasticsearch.version : 'Not running') : 'Checking…' }}</div>
+      @if (status()?.elasticsearch?.detail; as hint) { <code class="hint">{{ hint }}</code> }</div>
+  </mat-card-content></mat-card>
+  <mat-card class="pp-card"><mat-card-content class="d-flex gap-3 align-items-center">
+    <span class="pp-icon-tile" [class.pp-tile-mint]="searchReady()" [class.pp-tile-sky]="!searchReady()"><mat-icon>inventory_2</mat-icon></span>
+    <div class="min-w-0 flex-grow-1"><div class="label">Search catalogue</div>
+      <div class="fw-semibold" data-test="catalog-state">{{ (status()?.catalog?.rows ?? 0) | number }} products · {{ (status()?.catalog?.indexed ?? 0) | number }} indexed</div>
+      @if (setupRunning()) {
+        <div class="small text-muted-pp">{{ setup()?.phase }} · {{ progress() }}%</div>
+        <mat-progress-bar mode="determinate" [value]="progress()" />
+      } @else if (setup()?.state === 'failed') {
+        <div class="small bad">Setup failed: {{ setup()?.message }}</div>
+      } @else if (setup()?.state === 'done') {
+        <div class="small text-muted-pp">Set up in {{ setup()?.seconds }} s</div>
+      }
+    </div>
+  </mat-card-content></mat-card>
+</section>
+
+<h2 class="section">Redis <span>6 problems · Redis is part of the normal stack</span></h2>
+<section class="grid mb-4">
+  @for (p of redisProblems; track p.id) { <app-lab-run-card [problem]="p" /> }
+</section>
+
+<h2 class="section">Elasticsearch <span>4 problems · 1,00,000 realistic products</span></h2>
+@if (!searchReady()) {
+  <mat-card class="pp-card mb-4"><mat-card-content class="p-3 p-md-4">
+    <h3 class="pp-card-title mb-2">Two steps before the search problems</h3>
+    <ol class="steps mb-3">
+      <li [class.done]="status()?.elasticsearch?.up">Start Elasticsearch (about 1 GB of memory):
+        <code class="pp-kbd">docker compose --profile search up -d elasticsearch</code>, then <b>Refresh status</b>.</li>
+      <li [class.done]="(status()?.catalog?.indexed ?? 0) > 0">Create the search data: 1,00,000 products with readable names and descriptions,
+        written to Postgres and bulk-indexed into Elasticsearch (about 20 s).</li>
+    </ol>
+    <button mat-flat-button color="primary" (click)="startSetup()" [disabled]="!status()?.elasticsearch?.up || setupRunning() || starting()" data-test="setup">
+      <mat-icon>play_arrow</mat-icon> Set up search data
+    </button>
+  </mat-card-content></mat-card>
+} @else {
+  <section class="grid mb-4">
+    <app-lab-search [problem]="searchProblems[0]" />
+    <app-lab-search [problem]="searchProblems[1]" />
+    <app-lab-autocomplete />
+    <app-lab-search [problem]="searchProblems[2]" />
+  </section>
+  <div class="small text-muted-pp mb-4">
+    Rebuild the search data any time (same products, same numbers):
+    <button mat-button color="primary" (click)="startSetup()" [disabled]="setupRunning() || starting()">Set up again</button>
+  </div>
+}

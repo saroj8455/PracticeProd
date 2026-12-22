@@ -16,8 +16,9 @@
 - Problems done: **0 / 200**
 
 ## Next step
-Redis & Elasticsearch track is documented and in the UI (`/redis-es`, guide `/redis-es-guide`), pushed as `9c18e9a`.
-Decisions taken as defaults (listed in `docs/07`, user may change them). Next, when asked: R01 (cache) or the Elasticsearch setup step.
+Branch **`redis-es-lab`** (from main, never merged): Lab page `/redis-es-lab` with R01 R02 R05 R07 R08 R10 E01–E04, broken vs fixed side by side,
+Elasticsearch 8.18.8 as compose profile `search`. Committed and pushed (branch `redis-es-lab`). How to test: `docs/07` → *Lab*.
+Next, when asked: the next batch (R03 R04 R11 need 2 backend replicas; R06 R09 R12 R13; E05–E14).
 
 All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Clean starting point: tag `base-v1` (pushed).
 
@@ -53,6 +54,10 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
+- Angular 17 has no `@let` (Angular 18.1+): use `@if (x; as y)` instead.
+- Spring Data Redis `connection.execute("MEMORY", ...)` fails with "Unknown redis exception": for HyperLogLogs use `STRLEN` (an HLL is a string).
+- Never call `setFetchSize` on the shared `JdbcTemplate` bean (it changes every query): make a local `new JdbcTemplate(dataSource)`.
+- Elasticsearch is optional: `management.health.elasticsearch.enabled=false`, and tests point `spring.elasticsearch.uris` at a closed port.
 - Profiling mode: `jcmd` needs `-e JAVA_TOOL_OPTIONS=` on `docker compose exec`, or it inherits the JMX port and fails. The normal image is a JRE (no `jcmd`).
 - The `k6` service has no `depends_on` on purpose, so a run never recreates a backend that is in profiling mode.
 - Load-test numbers can double while the laptop is busy: 3 runs, use the middle one. Baseline for `smoke.js` with 20 users/30 s: p95 ≈ 2.3 s (Hikari pool 10/10, requests queue).
@@ -83,6 +88,10 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-22**: Built branch `redis-es-lab` (user chose: lab branch + Lab page, first batch of 10). Backend `problems/r01..r10`, `e01..e04`, `lab` (status, load runner,
+  catalogue generator, background setup with progress, ES low-level client); Flyway `V1001__lab_redis_es.sql`; compose `elasticsearch` (profile `search`);
+  Angular `features/lab` (run cards, search cards, autocomplete). Verified: 18 backend tests (Redis Testcontainer added), prod build, e2e 89/89, screenshots.
+  Fixed while testing: R10 500 (MEMORY USAGE), R01 hit-latency race, metric grid wrapping, `@let` not in Angular 17. Tracker: 10 rows Done with numbers.
 - **2026-12-22**: Redis & ES track end to end (user request, not committed): `docs/reference/redis-es-guide.md` (27 problems) + tracker CSV, `docs/07` finalised with decisions,
   UI pages `/redis-es`, `/redis-es/:id`, `/redis-es-guide` (track config in `core/practice.ts`, per-track store cache, sidebar + breadcrumb).
   Verified: prod build, 25/25 unit tests, 81/81 e2e (12 new), screenshots desktop + phone. Seed product/audit text is too artificial for search: ES problems need their own seed.

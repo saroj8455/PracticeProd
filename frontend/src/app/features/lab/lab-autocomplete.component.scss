@@ -1,0 +1,7 @@
+code { font-size: 12.5px; }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--pp-muted); margin-bottom: 8px; }
+.stats b { color: var(--pp-text); }
+.suggestions { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.suggestions li { padding: 4px 0; border-bottom: 1px dashed var(--pp-border); overflow-wrap: anywhere; }
+.suggestions li:last-child { border-bottom: 0; }
+.suggestions .none { color: var(--pp-muted); }

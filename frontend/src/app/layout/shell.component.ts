@@ -19,10 +19,10 @@ type Health = { state: 'checking' } | { state: 'up'; ms: number } | { state: 'do
 
 const SECTION_LABELS: Record<string, string> = {
   dashboard: 'Overview', orders: 'Orders', system: 'System', practice: 'Tracker', guide: 'Guide',
-  'load-tests': 'Load tests', 'redis-es': 'Redis & ES', 'redis-es-guide': 'Redis & ES guide',
+  'load-tests': 'Load tests', 'redis-es': 'Redis & ES', 'redis-es-guide': 'Redis & ES guide', 'redis-es-lab': 'Redis & ES lab',
 };
 const SECTION_GROUPS: Record<string, string> = {
-  practice: 'Practice', guide: 'Practice', 'load-tests': 'Practice', 'redis-es': 'Practice', 'redis-es-guide': 'Practice', system: 'Platform',
+  practice: 'Practice', guide: 'Practice', 'load-tests': 'Practice', 'redis-es': 'Practice', 'redis-es-guide': 'Practice', 'redis-es-lab': 'Practice', system: 'Platform',
 };
 
 const MENU_KEY = 'pp.menuOpen';
@@ -65,6 +65,7 @@ export class ShellComponent {
     { path: '/guide', label: 'Guide', icon: 'menu_book' },
     { path: '/redis-es', label: 'Redis & ES tracker', icon: 'bolt' },
     { path: '/redis-es-guide', label: 'Redis & ES guide', icon: 'manage_search' },
+    { path: '/redis-es-lab', label: 'Redis & ES lab', icon: 'science' },
     { path: '/load-tests', label: 'Load tests', icon: 'speed' },
   ];
   readonly platform: NavItem[] = [

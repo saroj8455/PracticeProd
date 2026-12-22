@@ -21,6 +21,8 @@ only **reference** variables.
 | `COMPOSE_PROJECT_NAME` | compose | Prefix for container, network and volume names |
 | `TZ` | all containers, Postgres, Kafka JVM, Grafana | **Asia/Kolkata (IST)** everywhere. The backend JVM also gets `-Duser.timezone=${TZ}` (Phase 2). Store instants as `Instant`/`timestamptz` |
 | `REDIS_MAXMEMORY_POLICY` | redis | Eviction policy (default `allkeys-lru`; P146 changes it) |
+| `ELASTICSEARCH_IMAGE`, `ELASTICSEARCH_HOST`, `ELASTICSEARCH_PORT` | elasticsearch, backend | Search engine for the Redis & ES lab (compose profile `search`, `redis-es-lab` branch). Host is `elasticsearch` inside Docker |
+| `ELASTICSEARCH_HEAP`, `ELASTICSEARCH_MEMORY_LIMIT` | elasticsearch | JVM heap (`-Xms`/`-Xmx`) and container memory limit |
 | `KAFKA_UI_IMAGE` | kafka-ui | Kafka UI image (kafbat) |
 | `APP_NAME`, `APP_PORT`, `MANAGEMENT_PORT` | backend | App name (logs/metrics tag), API port, Actuator port |
 | `SPRING_PROFILES_ACTIVE` | backend | `local` by default |

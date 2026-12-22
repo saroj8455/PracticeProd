@@ -37,6 +37,11 @@ spring:
       port: ${REDIS_PORT}
       password: ${REDIS_PASSWORD}
 
+  elasticsearch:                 # optional (profile "search"); only the lab's search problems use it
+    uris: http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}
+    connection-timeout: 2s
+    socket-timeout: 30s
+
   cache:
     type: none                   # problems turn caching on explicitly (P141–P150)
 
@@ -62,6 +67,9 @@ management:
     web:
       exposure:
         include: health,info,prometheus,metrics
+  health:
+    elasticsearch:
+      enabled: false             # Elasticsearch is optional: its absence must not turn /actuator/health DOWN
   endpoint:
     health:
       probes:

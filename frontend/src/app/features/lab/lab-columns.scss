@@ -1,0 +1,19 @@
+// Shared by the lab cards: problem heading + broken / fixed columns side by side
+:host { display: block; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.pid { font-weight: 700; color: var(--pp-primary); font-size: 13px; letter-spacing: .02em; }
+.title { margin: 2px 0 0; font-size: 16.5px; font-weight: 650; line-height: 1.35; }
+.idea { margin: 0; font-size: 13.5px; color: var(--pp-muted); line-height: 1.5; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.col { min-width: 0; border: 1px solid var(--pp-border); border-radius: 12px; padding: 12px 14px; background: var(--pp-bg); }
+.col.ok { border-color: #A7F3D0; background: #F3FDF8; }
+.col.bad { border-color: #FECACA; background: #FFF7F7; }
+.col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.col-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--pp-muted); }
+.verdict { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.ok .verdict { background: #D1FAE5; color: #047857; }
+.bad .verdict { background: #FEE2E2; color: #B91C1C; }
+.empty { margin: 8px 0 0; font-size: 13px; color: var(--pp-muted); }
+.error { font-size: 13px; color: #B91C1C; display: flex; gap: 6px; align-items: flex-start; }
+.error .mat-icon { font-size: 18px; width: 18px; height: 18px; flex: none; }
+@media (max-width: 599.98px) { .cols { grid-template-columns: 1fr; } }

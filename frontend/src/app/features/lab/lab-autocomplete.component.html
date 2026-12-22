@@ -1,0 +1,40 @@
+<mat-card class="pp-card h-100"><mat-card-content class="p-3 p-md-4 d-flex flex-column gap-3">
+  <div class="head">
+    <div class="min-w-0"><span class="pid">E03</span><h3 class="title">Autocomplete costs a scan per keystroke</h3></div>
+    <a mat-icon-button [routerLink]="['/redis-es', 'E03']" matTooltip="Read E03 in the guide" aria-label="Read E03 in the guide">
+      <mat-icon>menu_book</mat-icon>
+    </a>
+  </div>
+  <p class="idea">Broken: <code>ILIKE '%text%'</code> in Postgres on every key press. Fixed: a <code>search_as_you_type</code> field in
+    Elasticsearch, and the box waits 250 ms after the last key. Type slowly, then fast (e.g. “zentro wireless”).</p>
+
+  <div class="d-flex gap-2 align-items-center">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1">
+      <mat-icon matPrefix>keyboard</mat-icon>
+      <input #box matInput placeholder="Start typing a product name" aria-label="E03 autocomplete" autocomplete="off"
+             (input)="type(box.value)" />
+    </mat-form-field>
+    <button mat-stroked-button (click)="reset(box)">Reset</button>
+  </div>
+  <div class="small text-muted-pp">Key presses: <b class="tabular">{{ keystrokes() }}</b></div>
+  @if (error(); as message) { <div class="error"><mat-icon>error</mat-icon><span>{{ message }}</span></div> }
+
+  <div class="cols">
+    @for (mode of modes; track mode) {
+      <section class="col" [attr.data-mode]="mode">
+        <div class="col-head"><span class="col-name">{{ mode === 'broken' ? 'Broken: every key, Postgres' : 'Fixed: debounced, Elasticsearch' }}</span></div>
+        @if (lanes()[mode]; as l) {
+          <div class="stats tabular">
+            <span>Requests <b>{{ l.requests }}</b></span>
+            <span>Avg <b>{{ average(l) | number: '1.0-1' }} ms</b></span>
+            <span>Last <b>{{ (l.last?.millis ?? 0) | number: '1.0-1' }} ms</b></span>
+          </div>
+          <ul class="suggestions">
+            @for (name of l.last?.names ?? []; track $index) { <li>{{ name }}</li> }
+            @empty { <li class="none">{{ l.requests ? 'No suggestions' : 'Type to see suggestions' }}</li> }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+</mat-card-content></mat-card>

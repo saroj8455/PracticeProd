@@ -1,0 +1,43 @@
+@if (problem(); as p) {
+<mat-card class="pp-card h-100"><mat-card-content class="p-3 p-md-4 d-flex flex-column gap-3 h-100">
+  <div class="head">
+    <div class="min-w-0"><span class="pid">{{ p.id }}</span><h3 class="title">{{ p.title }}</h3></div>
+    <a mat-icon-button [routerLink]="['/redis-es', p.id]" [matTooltip]="'Read ' + p.id + ' in the guide'" [attr.aria-label]="'Read ' + p.id + ' in the guide'">
+      <mat-icon>menu_book</mat-icon>
+    </a>
+  </div>
+  <p class="idea">{{ p.idea }}</p>
+
+  <div class="d-flex flex-wrap gap-2">
+    <button mat-stroked-button (click)="run(['broken'])" [disabled]="!!running()"><mat-icon>bug_report</mat-icon> Run broken</button>
+    <button mat-stroked-button (click)="run(['fixed'])" [disabled]="!!running()"><mat-icon>build</mat-icon> Run fixed</button>
+    <button mat-flat-button color="primary" (click)="run(['broken', 'fixed'])" [disabled]="!!running()" class="run-both">
+      <mat-icon>compare_arrows</mat-icon> Run both
+    </button>
+  </div>
+  @if (running(); as mode) {
+    <div><mat-progress-bar mode="indeterminate" /><div class="small text-muted-pp mt-1">Running the {{ mode }} version on the server…</div></div>
+  }
+  @if (error(); as message) { <div class="error"><mat-icon>error</mat-icon><span>{{ message }}</span></div> }
+
+  <div class="cols flex-grow-1">
+    @for (mode of modes; track mode) {
+      <section class="col" [class.ok]="results()[mode]?.ok === true" [class.bad]="results()[mode]?.ok === false" [attr.data-mode]="mode">
+        <div class="col-head">
+          <span class="col-name">{{ mode === 'broken' ? 'Broken' : 'Fixed' }}</span>
+          @if (results()[mode]; as r) { <span class="verdict">{{ r.ok ? 'Solved' : 'Problem shows' }}</span> }
+        </div>
+        @if (results()[mode]; as r) {
+          <p class="summary">{{ r.summary }}</p>
+          <dl class="metrics">
+            @for (m of r.metrics; track m.label) { <dt>{{ m.label }}</dt><dd class="tabular">{{ m.value }}</dd> }
+          </dl>
+        } @else {
+          <p class="empty">Not run yet.</p>
+        }
+      </section>
+    }
+  </div>
+  <div class="watch"><mat-icon>visibility</mat-icon><span><b>Look at:</b> {{ p.watch }}</span></div>
+</mat-card-content></mat-card>
+}

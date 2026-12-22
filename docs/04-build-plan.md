@@ -57,7 +57,7 @@ Build the base **once**, in phases. Each phase ends with a check you can see wor
 - [x] Branding pass: logo, favicons, manifest, design system, premium pages (e2e now 34 checks)
 - [x] Practice pages: `/practice` tracker, `/practice/:id`, `/guide` from `docs/reference` (e2e now 53 checks)
 - [x] Redis & Elasticsearch track: `docs/07` + `reference/redis-es-guide.md` / `redis-es-tracker.csv`, pages `/redis-es`, `/redis-es/:id`, `/redis-es-guide` (e2e now 81 checks, 25 unit tests)
-- [ ] Elasticsearch setup (compose profile `search`, realistic catalogue seed): before E01, see `docs/07`
+- [x] Branch `redis-es-lab`: Elasticsearch 8.18 (profile `search`), 1,00,000-product catalogue, R01 R02 R05 R07 R08 R10 E01–E04 broken vs fixed on `/redis-es-lab` (18 backend tests, e2e 89 checks)
 ## Phase 6 · Practice loop starts
 - [ ] Tag `main` as `base-v1`
 - [ ] Start with **P001** and follow [05-problem-workflow.md](05-problem-workflow.md)

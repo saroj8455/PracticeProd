@@ -6,7 +6,7 @@ doesn't cope, which feature solves it, and how to reproduce it in this project.
 - **Full write-up per problem** (symptom, root cause, fix with code, verify, practice): `docs/reference/redis-es-guide.md`
 - **Progress:** `docs/reference/redis-es-tracker.csv` (same columns as the 200-problem tracker)
 - **In the UI:** sidebar → *Redis & ES tracker* (`/redis-es`, problem pages `/redis-es/R01`) and *Redis & ES guide* (`/redis-es-guide#E10`)
-- This file is the overview and the plan. The problems themselves aren't built yet: each one gets its own broken/fixed branches.
+- **Built (10 of 27):** R01, R02, R05, R07, R08, R10, E01–E04 on branch `redis-es-lab`, testable on the **Redis & ES lab** page. See *Lab* below.
 
 - **Already in the 200-problem guide** (don't duplicate): Redis caching failures P141–P150, distributed lock P121,
   big sessions P034, slow `LIKE '%term%'` P068, hot row P160. This doc links to them where they overlap.
@@ -93,6 +93,47 @@ Practising the Postgres version first and Redis/ES second gives two "after" numb
 
 ---
 
+## Lab: test them in the UI (branch `redis-es-lab`)
+
+The first 10 problems (R01, R02, R05, R07, R08, R10, E01–E04) are built on the branch **`redis-es-lab`** as one page,
+**Redis & ES lab** (`/redis-es-lab`): each problem runs its broken and its fixed version on the server, on this project's
+real data, and shows both results side by side. `main` stays clean; the branch is never merged.
+
+```bash
+git switch redis-es-lab
+docker compose --profile search up -d --build        # core stack + Elasticsearch (~1 GB); first build ~2 min
+# open http://localhost:4200/redis-es-lab
+```
+
+| Card | What you do | What you should see |
+|---|---|---|
+| R01, R02, R05, R07, R08, R10 | **Run both** | Broken column red ("Problem shows"), fixed column green ("Solved"), with the numbers |
+| Search catalogue | **Set up search data** (once, ~20 s) | 1,00,000 products in Postgres and in Elasticsearch |
+| E01 | Search "bluetooth" | Same matches; ILIKE ~200 ms vs Elasticsearch ~15 ms, ranked |
+| E02 | Click "couch", "headphnes", "mobile" | Broken finds 0, fixed finds sofas / headphones / smartphones |
+| E03 | Type "zentro wireless" quickly | Broken sends one request per key (and lags), fixed sends 1–2 |
+| E04 | Search "bluetooth" | Identical filter counts: 5 SQL queries (~950 ms) vs 1 request (~17 ms) |
+
+Each run uses its own keys and rows, so run as often as you like. Without Elasticsearch the Redis cards still work and
+the page shows the command to start it. Endpoints for k6 or curl: `POST /api/problems/r01/run?mode=broken|fixed` (same for
+r02, r05, r07, r08, r10), `GET /api/problems/r01/stats?mode=`, `GET /api/problems/e01/search?q=&mode=` (e02, e04),
+`GET /api/problems/e03/suggest?q=&mode=`, `GET /api/problems/lab/status`.
+
+Measured on this laptop (2026-12-22):
+
+| # | Broken | Fixed |
+|---|---|---|
+| R01 | p95 1.04 s, 24 DB aggregate runs for 24 requests | 6.3 ms p95 from Redis, 6 DB runs (the first concurrent wave: a stampede) |
+| R02 | noisy client gets 300 of 450 through (3× the limit) | exactly 100 |
+| R05 | 50 duplicate orders | 0 |
+| R07 | p95 1.13 s | p95 23 ms, same top 10 |
+| R08 | 146 orders for 10 items | 10 orders |
+| R10 | 914 ms | 27 ms, 4.3 MB, 0.44% error |
+| E01 | 213 ms | 17 ms |
+| E02 | "couch" → 0 results | 3,186 sofas |
+| E03 | ~65 ms × every key press | ~13 ms × 1 request |
+| E04 | 954 ms, 5 queries | 17 ms, 1 request |
+
 ## Implementation plan
 
 **Done (docs + UI):** the guide and tracker files above, shown in the app next to the 200 problems. Nothing else in the
@@ -108,7 +149,7 @@ stack changed.
 | Scope | All 27 documented; build them **one by one**, like the P-problems | Same workflow as P001 |
 | Two backend replicas (R03, R04, R11) | Added **when the first of those problems starts** | Not needed for anything before that |
 
-**1. Elasticsearch setup (one step on `main`, before E01)**
+**1. Elasticsearch setup** ✅ done on `redis-es-lab` (compose profile `search`, catalogue generator, bulk indexing)
 - Compose service `elasticsearch` in a profile `search` (single node, security off locally, heap 512 MB, port and heap from `.env`).
   Start only when needed: `docker compose --profile search up -d`.
 - `spring-boot-starter-data-elasticsearch`. The ES health check must not make the backend's readiness fail when the

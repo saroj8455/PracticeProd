@@ -253,6 +253,44 @@ await waitRows(d);
 pRows = await d.$$eval('tr.mat-mdc-row', r => r.length);
 ok('200-problem tracker unchanged after visiting Redis & ES', pRows === 200, `${pRows} rows`);
 
+// Redis & ES lab (redis-es-lab branch): broken vs fixed side by side
+await d.goto(`${BASE}/redis-es-lab`, { waitUntil: 'networkidle0' });
+await d.waitForFunction(() => document.querySelector('[data-test="redis-state"]')?.textContent.startsWith('Up'), { timeout: 15000 });
+ok('lab: Redis shown as up', true);
+const labCards = await d.$$eval('app-lab-run-card', c => c.length);
+ok('lab: 6 Redis problem cards', labCards === 6, `${labCards} cards`);
+const runBoth = async id => {
+  const card = (await d.$$('app-lab-run-card'))[['R01', 'R02', 'R05', 'R07', 'R08', 'R10'].indexOf(id)];
+  await card.$eval('button.run-both', b => b.click());
+  await d.waitForFunction(c => c.querySelectorAll('section.col.ok, section.col.bad').length === 2 && !c.querySelector('mat-progress-bar'),
+    { timeout: 60000 }, card);
+  return card.$$eval('section.col', cols => cols.map(c => c.classList.contains('ok') ? 'ok' : 'bad'));
+};
+for (const id of ['R02', 'R05', 'R08']) {
+  const v = await runBoth(id);
+  ok(`lab: ${id} broken shows the problem, fixed solves it`, v[0] === 'bad' && v[1] === 'ok', v.join(','));
+}
+await d.screenshot({ path: `${SHOTS}/22-desktop-lab-redis.png` });
+const esUp = await d.$eval('[data-test="es-state"]', e => e.textContent.startsWith('Up'));
+const searchCards = await d.$$('app-lab-search');
+if (esUp && searchCards.length) {
+  const e02 = searchCards[1];
+  await e02.$$eval('.presets button', bs => bs.filter(b => b.textContent.trim() === 'couch')[0].click());
+  await d.waitForFunction(c => c.querySelectorAll('section.col .engine').length === 2 && !c.querySelector('mat-progress-bar'), { timeout: 30000 }, e02);
+  const cols = await e02.$$eval('section.col', cs => cs.map(c => c.querySelectorAll('.hits li:not(.none)').length));
+  ok('lab: E02 "couch" finds nothing broken, sofas fixed', cols[0] === 0 && cols[1] > 0, cols.join(' vs '));
+  const ac = await d.$('app-lab-autocomplete');
+  await ac.$eval('input', i => i.scrollIntoView());
+  await (await ac.$('input')).type('zentro wire', { delay: 40 });
+  await d.waitForFunction(c => [...c.querySelectorAll('section.col')].every(s => s.querySelectorAll('.suggestions li:not(.none)').length > 0), { timeout: 30000 }, ac);
+  await sleep(1500);
+  const req = await ac.$$eval('.stats span:first-child b', b => b.map(x => +x.textContent));
+  ok('lab: E03 debounced version sends far fewer requests', req[1] >= 1 && req[1] < req[0], req.join(' vs '));
+  await d.screenshot({ path: `${SHOTS}/23-desktop-lab-search.png` });
+} else {
+  ok('lab: Elasticsearch steps shown when search is not ready', !!(await d.$('[data-test="setup"]')));
+}
+
 const missing = await fetch(`${BASE}/reference/nope.md`).then(r => r.status);   // from Node: keeps the browser console clean
 ok('missing reference file -> 404 (no SPA fallback)', missing === 404, String(missing));
 
@@ -357,6 +395,11 @@ await m.goto(`${BASE}/redis-es/E01`, { waitUntil: 'networkidle0' });
 await m.waitForSelector('.pp-md pre');
 ok('mobile: no horizontal overflow (Redis & ES problem)', await noHScroll(m));
 await m.screenshot({ path: `${SHOTS}/21-mobile-redis-es-problem.png` });
+
+await m.goto(`${BASE}/redis-es-lab`, { waitUntil: 'networkidle0' });
+await m.waitForSelector('app-lab-run-card');
+ok('mobile: no horizontal overflow (Redis & ES lab)', await noHScroll(m));
+await m.screenshot({ path: `${SHOTS}/24-mobile-lab.png` });
 
 await mockMetrics(m);
 await m.goto(`${BASE}/load-tests`, { waitUntil: 'networkidle0' });

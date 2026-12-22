@@ -1,0 +1,56 @@
+@if (problem(); as p) {
+<mat-card class="pp-card h-100"><mat-card-content class="p-3 p-md-4 d-flex flex-column gap-3">
+  <div class="head">
+    <div class="min-w-0"><span class="pid">{{ p.id }}</span><h3 class="title">{{ p.title }}</h3></div>
+    <a mat-icon-button [routerLink]="['/redis-es', p.id]" [matTooltip]="'Read ' + p.id + ' in the guide'" [attr.aria-label]="'Read ' + p.id + ' in the guide'">
+      <mat-icon>menu_book</mat-icon>
+    </a>
+  </div>
+  <p class="idea">{{ p.idea }}</p>
+
+  <form class="d-flex gap-2 align-items-center" (submit)="$event.preventDefault(); search()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1">
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [placeholder]="p.placeholder" [attr.aria-label]="p.id + ' search'" name="q"
+             [value]="query()" (input)="query.set($any($event.target).value)" />
+    </mat-form-field>
+    <button mat-flat-button color="primary" type="submit" [disabled]="running()">Search both</button>
+  </form>
+  <div class="d-flex flex-wrap gap-2 align-items-center presets">
+    <span class="small text-muted-pp">Try:</span>
+    @for (preset of p.presets; track preset) {
+      <button mat-stroked-button type="button" (click)="search(preset)" [disabled]="running()">{{ preset || '(everything)' }}</button>
+    }
+  </div>
+  @if (running()) { <mat-progress-bar mode="indeterminate" /> }
+  @if (error(); as message) { <div class="error"><mat-icon>error</mat-icon><span>{{ message }}</span></div> }
+
+  <div class="cols">
+    @for (mode of modes; track mode) {
+      <section class="col" [class.ok]="better(mode) === true" [class.bad]="better(mode) === false" [attr.data-mode]="mode">
+        <div class="col-head"><span class="col-name">{{ mode === 'broken' ? 'Broken' : 'Fixed' }}</span></div>
+        @if (results()[mode]; as r) {
+          <div class="engine">{{ r.engine }}</div>
+          <div class="stats tabular">
+            <span><b>{{ r.millis | number: '1.0-1' }} ms</b></span><span>{{ r.queries }} {{ r.queries === 1 ? 'query' : 'queries' }}</span>
+            <span><b>{{ r.total | number }}</b> matches</span>
+          </div>
+          @if (r.facets) {
+            @for (group of r.facets | keyvalue: asIs; track group.key) {
+              <div class="facet"><span class="facet-name">{{ group.key }}</span>
+                @for (b of group.value; track b.key) { <span class="bucket">{{ b.key }} <b>{{ b.count | number }}</b></span> }
+              </div>
+            }
+          }
+          <ol class="hits">
+            @for (h of r.hits; track h.id) {
+              <li><span class="name">{{ h.name }}</span>
+                <span class="meta">{{ h.category }} · {{ h.price | currency: 'INR' : 'symbol' : '1.0-0' }}</span></li>
+            } @empty { <li class="none">No products found.</li> }
+          </ol>
+        } @else { <p class="empty">Search to compare.</p> }
+      </section>
+    }
+  </div>
+</mat-card-content></mat-card>
+}

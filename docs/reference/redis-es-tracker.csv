@@ -1,23 +1,23 @@
-Done,0,In progress,0,Complete,0%,,,,,
+Done,10,In progress,0,Complete,37%,,,,,
 ,,,,,,,,,,
 ID,Category,Problem,Env,Difficulty,Status,Git Branch / Repo,Before (metric),After (metric),Date Done,Notes
-R01,Redis,The same slow reads hit the database again and again,Prod,Medium,Not started,,,,,
-R02,Redis,One client floods the API and everybody gets slow,Prod,Medium,Not started,,,,,
+R01,Redis,The same slow reads hit the database again and again,Prod,Medium,Done,redis-es-lab,p95 of 24 requests 1.04 s; 24 DB aggregate runs,6.3 ms p95 from Redis; 6 DB runs (first wave = stampede),2026-12-22,"Lab page /redis-es-lab. Cache-aside, JSON, TTL 30 s. Cold start still sends the first concurrent wave to the DB (P142)."
+R02,Redis,One client floods the API and everybody gets slow,Prod,Medium,Done,redis-es-lab,"noisy client got 300 of 450 through (3x limit, 3 pods)",exactly 100 through; normal users 50/50,2026-12-22,"Lab page /redis-es-lab. INCR + EXPIRE per client and window, shared by all pods."
 R03,Redis,Users are logged out after a deploy or on another pod,Prod,Medium,Not started,,,,,
 R04,Redis,A scheduled job runs twice when there are two pods,Prod,Medium,Not started,,,,,
-R05,Redis,A double click or a retry creates two orders,Prod,Medium,Not started,,,,,
+R05,Redis,A double click or a retry creates two orders,Prod,Medium,Done,redis-es-lab,50 duplicate orders of 50 (100 rows),"0 duplicates (50 rows, 50 replays)",2026-12-22,Lab page /redis-es-lab. SET NX on the Idempotency-Key before doing the work.
 R06,Redis,A view or like counter makes every request wait,Prod,Medium,Not started,,,,,
-R07,Redis,"""Top 10 products right now"" takes seconds",Prod,Medium,Not started,,,,,
-R08,Redis,A flash sale oversells: stock goes negative,Prod,Hard,Not started,,,,,
+R07,Redis,"""Top 10 products right now"" takes seconds",Prod,Medium,Done,redis-es-lab,p95 1.13 s (GROUP BY over 2.5M order items),p95 23 ms (ZREVRANGE 0 9),2026-12-22,Lab page /redis-es-lab. Sorted set built once in ~0.7 s; same top 10 as SQL.
+R08,Redis,A flash sale oversells: stock goes negative,Prod,Hard,Done,redis-es-lab,146 orders for 10 items (136 oversold),"10 orders, 0 oversold, p95 12 ms",2026-12-22,Lab page /redis-es-lab. Atomic Lua check-and-decrement.
 R09,Redis,OTP and reset codes pile up and expire wrongly,Prod,Easy,Not started,,,,,
-R10,Redis,"""Unique visitors today"" is slow and keeps growing",Prod,Medium,Not started,,,,,
+R10,Redis,"""Unique visitors today"" is slow and keeps growing",Prod,Medium,Done,redis-es-lab,914 ms (COUNT DISTINCT over 1M orders),"27 ms, 4.3 MB for 367 HLLs, 0.44% error",2026-12-22,Lab page /redis-es-lab. One HyperLogLog per day + PFMERGE for the total.
 R11,Redis,Pods show different data after an update,Prod,Medium,Not started,,,,,
 R12,Redis,The same event or webhook is processed twice,Prod,Medium,Not started,,,,,
 R13,Redis,"""Recently viewed"" writes slow down the main database",Prod,Easy,Not started,,,,,
-E01,Elasticsearch: search features,Product search is slow and returns results in random order,Prod,Medium,Not started,,,,,
-E02,Elasticsearch: search features,Typos and other words for the same thing find nothing,Prod,Medium,Not started,,,,,
-E03,Elasticsearch: search features,Autocomplete costs 300 ms per keystroke,Prod,Medium,Not started,,,,,
-E04,Elasticsearch: search features,Filters with counts make the search page slow,Prod,Medium,Not started,,,,,
+E01,Elasticsearch: search features,Product search is slow and returns results in random order,Prod,Medium,Done,redis-es-lab,"213 ms, ILIKE full scan, ordered by id","17 ms, ranked by relevance",2026-12-22,"Lab page /redis-es-lab. 100k realistic products; same 5,403 matches for ""bluetooth""."
+E02,Elasticsearch: search features,Typos and other words for the same thing find nothing,Prod,Medium,Done,redis-es-lab,"""couch"" finds 0","""couch"" finds 3,186 sofas; typos like ""headphnes"" found",2026-12-22,Lab page /redis-es-lab. synonym_graph at query time + fuzziness AUTO.
+E03,Elasticsearch: search features,Autocomplete costs 300 ms per keystroke,Prod,Medium,Done,redis-es-lab,"~65 ms per keystroke, 11 requests for ""zentro wire""","~13 ms, 1 request (250 ms debounce)",2026-12-22,Lab page /redis-es-lab. search_as_you_type + debounce/switchMap in Angular.
+E04,Elasticsearch: search features,Filters with counts make the search page slow,Prod,Medium,Done,redis-es-lab,"954 ms, 5 SQL queries per page","17 ms, 1 request with 3 aggregations",2026-12-22,Lab page /redis-es-lab. Filter counts identical in both.
 E05,Elasticsearch: search features,Best sellers are buried below weak matches,Prod,Medium,Not started,,,,,
 E06,Elasticsearch: search features,"Support can't search orders by customer, city or product",Prod,Hard,Not started,,,,,
 E07,Elasticsearch: search features,Searching the audit trail or logs is slow,Prod,Medium,Not started,,,,,

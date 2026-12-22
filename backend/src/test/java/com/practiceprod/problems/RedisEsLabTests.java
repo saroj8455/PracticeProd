@@ -1,0 +1,89 @@
+package com.practiceprod.problems;
+
+import com.practiceprod.IntegrationTest;
+import com.practiceprod.problems.lab.search.CatalogGenerator;
+import com.practiceprod.problems.lab.search.CatalogGenerator.CatalogProduct;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Redis & ES lab: the fixed versions really fix it, the broken ones really break, and a missing Elasticsearch is a clear 503. */
+class RedisEsLabTests extends IntegrationTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Test
+    void r02RateLimitPerPodLetsThreeTimesTheLimitThroughButRedisCounterDoesNot() throws Exception {
+        mvc.perform(post("/api/problems/r02/run").param("mode", "broken")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(false))
+                .andExpect(jsonPath("$.metrics[2].value").value("300 of 450"));
+        mvc.perform(post("/api/problems/r02/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.metrics[2].value").value("100 of 450"))
+                .andExpect(jsonPath("$.metrics[4].value").value("50 of 50"));
+    }
+
+    @Test
+    void r05IdempotencyKeyInRedisCreatesEachOrderOnce() throws Exception {
+        mvc.perform(post("/api/problems/r05/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.metrics[1].value").value("50"))
+                .andExpect(jsonPath("$.metrics[2].value").value("0"));
+    }
+
+    @Test
+    void r08AtomicStockInRedisNeverOversells() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(post("/api/problems/r08/run").param("mode", "fixed")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ok").value(true))
+                    .andExpect(jsonPath("$.metrics[2].value").value("10"))
+                    .andExpect(jsonPath("$.metrics[3].value").value("0"));
+        }
+    }
+
+    @Test
+    void r08ReadThenWriteOversells() throws Exception {
+        mvc.perform(post("/api/problems/r08/run").param("mode", "broken")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(false));
+    }
+
+    @Test
+    void unknownModeIs400() throws Exception {
+        mvc.perform(post("/api/problems/r01/run").param("mode", "maybe"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("mode must be 'broken' or 'fixed'"));
+    }
+
+    @Test
+    void statusShowsElasticsearchDownAndSearchSays503WithHowToStartIt() throws Exception {
+        mvc.perform(get("/api/problems/lab/status")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.redis.up").value(true))
+                .andExpect(jsonPath("$.elasticsearch.up").value(false));
+        mvc.perform(get("/api/problems/e01/search").param("q", "headphones").param("mode", "fixed"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail", containsString("docker compose --profile search up -d elasticsearch")));
+        mvc.perform(post("/api/problems/lab/search/setup")).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void catalogueIsTheSameEveryTimeAndNeverUsesTheSynonymWords() {
+        List<CatalogProduct> a = new ArrayList<>();
+        List<CatalogProduct> b = new ArrayList<>();
+        CatalogGenerator.generate(2000, a::add);
+        CatalogGenerator.generate(2000, b::add);
+        assertThat(a).isEqualTo(b);
+        assertThat(a).allSatisfy(p -> assertThat((p.name() + " " + p.description()).toLowerCase())
+                .doesNotContainPattern("\\b(mobile|couch|tshirt|tee|headset|earphones|notebook|trainers|television|cellphone)\\b"));
+    }
+}

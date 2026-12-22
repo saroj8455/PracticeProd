@@ -167,6 +167,7 @@ services:
       # Only the hostnames differ inside Docker; everything else comes from .env
       POSTGRES_HOST: postgres
       REDIS_HOST: redis
+      ELASTICSEARCH_HOST: elasticsearch
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS} -Duser.timezone=${TZ}
     mem_limit: ${APP_MEMORY_LIMIT}
@@ -188,6 +189,31 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
+
+  # Search engine for the Redis & ES lab (E01-E04). Optional: docker compose --profile search up -d elasticsearch
+  # The backend starts without it; the lab page shows it as down until it runs.
+  elasticsearch:
+    <<: *common
+    image: ${ELASTICSEARCH_IMAGE}
+    profiles: [search]
+    environment:
+      TZ: ${TZ}
+      discovery.type: single-node
+      cluster.name: ${COMPOSE_PROJECT_NAME}
+      xpack.security.enabled: "false"                      # local only, like the rest of the stack
+      cluster.routing.allocation.disk.threshold_enabled: "false"   # a full laptop disk must not make indices read-only
+      ES_JAVA_OPTS: -Xms${ELASTICSEARCH_HEAP} -Xmx${ELASTICSEARCH_HEAP}
+    mem_limit: ${ELASTICSEARCH_MEMORY_LIMIT}
+    ports:
+      - "${ELASTICSEARCH_PORT}:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
 
   # Angular 17 SPA served by Nginx; /api is proxied to the backend (same origin, no CORS)
   frontend:
@@ -290,3 +316,4 @@ volumes:
   grafana-data:
   backend-dumps:
   pgadmin-data:
+  elasticsearch-data:

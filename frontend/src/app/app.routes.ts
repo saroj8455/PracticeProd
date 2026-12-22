@@ -19,6 +19,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/practice/practice-tracker.component').then(m => m.PracticeTrackerComponent) },
   { path: 'redis-es-guide', title: 'Redis & Elasticsearch guide · PracticeProd', data: { track: 'redis-es' },
     loadComponent: () => import('./features/practice/practice-guide.component').then(m => m.PracticeGuideComponent) },
+  { path: 'redis-es-lab', title: 'Redis & ES lab · PracticeProd',
+    loadComponent: () => import('./features/lab/lab.component').then(m => m.LabComponent) },
   { path: 'redis-es/:id', title: 'Redis & Elasticsearch problem · PracticeProd',
     loadComponent: () => import('./features/practice/practice-problem.component').then(m => m.PracticeProblemComponent) },
   { path: 'load-tests', title: 'Load tests · PracticeProd',
