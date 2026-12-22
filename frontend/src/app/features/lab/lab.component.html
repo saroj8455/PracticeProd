@@ -74,3 +74,37 @@
     <button mat-button color="primary" (click)="startSetup()" [disabled]="setupRunning() || starting()">Set up again</button>
   </div>
 }
+
+<h2 class="section">Elasticsearch in production <span>{{ esOpsProblems.length + orderProblems.length }} problems · 10,00,000 orders · sync, mappings, logs, charts</span></h2>
+@if (!status()?.elasticsearch?.up) {
+  <p class="small text-muted-pp mb-4">Start Elasticsearch first (see the steps above).</p>
+} @else {
+  <section class="grid mb-4">
+    @for (p of esOpsProblems; track p.id) { <app-lab-run-card [problem]="p" /> }
+    @if (ordersReady()) {
+      @for (p of orderProblems; track p.id) { <app-lab-run-card [problem]="p" /> }
+    }
+  </section>
+  @if (!ordersReady()) {
+    <mat-card class="pp-card mb-4" data-test="orders-setup-card"><mat-card-content class="p-3 p-md-4">
+      <h3 class="pp-card-title mb-2">One step before E06, E07 and E08</h3>
+      <p class="small mb-3">Index the seeded orders (10,00,000, one document per order with the customer and product names) and
+        3,00,000 generated audit events. About a minute; the search catalogue above isn't needed.</p>
+      @if (ordersRunning()) {
+        <div class="small text-muted-pp mb-1">{{ ordersSetup()?.phase }} · {{ ordersProgress() }}%</div>
+        <mat-progress-bar mode="determinate" [value]="ordersProgress()" class="mb-3" />
+      } @else if (ordersSetup()?.state === 'failed') {
+        <div class="small bad mb-3">Setup failed: {{ ordersSetup()?.message }}</div>
+      }
+      <button mat-flat-button color="primary" (click)="startOrdersSetup()" [disabled]="ordersRunning() || starting()" data-test="orders-setup">
+        <mat-icon>play_arrow</mat-icon> Index orders and audit events
+      </button>
+    </mat-card-content></mat-card>
+  } @else {
+    <div class="small text-muted-pp mb-4" data-test="orders-state">
+      {{ status()!.orders.orders | number }} orders and {{ status()!.orders.audit | number }} audit events indexed
+      @if (ordersSetup()?.seconds; as s) { (in {{ s }} s) }.
+      <button mat-button color="primary" (click)="startOrdersSetup()" [disabled]="ordersRunning() || starting()">Index again</button>
+    </div>
+  }
+}

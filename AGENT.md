@@ -73,7 +73,7 @@ docker compose down                  # stop (keeps volumes); add -v to wipe data
 cd backend && ./mvnw test            # tests (Testcontainers; needs JAVA_HOME=JDK 21, see rule 3)
 curl localhost:8080/api/ping         # smoke check
 docker compose up -d --build frontend # rebuild the Angular app (Node 20 inside Docker)
-(cd scripts/e2e && npm install && npm test)   # UI smoke test, 81 checks (89 on redis-es-lab): run before handing work back
+(cd scripts/e2e && npm install && npm test)   # UI smoke test, 81 checks (99 on redis-es-lab): run before handing work back
 docker compose run --rm -e TEST_ID=p061-before k6 run smoke.js   # load test → page /load-tests or Grafana (docs/06)
 docker compose -f docker-compose.yml -f docker-compose.profiling.yml up -d --build backend   # profiling mode on (JMX 9010, jcmd); off: up -d backend
 docker compose run --rm seed         # DESTRUCTIVE: truncate + reseed (~40 s, 1M orders); needs backend started once (Flyway)

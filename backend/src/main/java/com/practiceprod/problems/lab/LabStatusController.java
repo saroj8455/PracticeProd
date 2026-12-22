@@ -2,6 +2,7 @@ package com.practiceprod.problems.lab;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.practiceprod.problems.lab.search.Es;
+import com.practiceprod.problems.lab.search.OrdersSetup;
 import com.practiceprod.problems.lab.search.SearchSetup;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -19,36 +20,52 @@ import java.util.Properties;
 @RequestMapping("/api/problems/lab")
 public class LabStatusController {
 
-    public record Status(Service redis, Service elasticsearch, Catalog catalog) {}
+    public record Status(Service redis, Service elasticsearch, Catalog catalog, Orders orders) {}
 
     public record Service(boolean up, String version, String detail) {}
 
     public record Catalog(long rows, long indexed, SearchSetup.Progress setup) {}
 
+    /** E06-E08: orders and audit events indexed */
+    public record Orders(long orders, long audit, SearchSetup.Progress setup) {}
+
     private final StringRedisTemplate redis;
     private final Es es;
     private final JdbcTemplate jdbc;
     private final SearchSetup setup;
+    private final OrdersSetup ordersSetup;
 
-    public LabStatusController(StringRedisTemplate redis, Es es, JdbcTemplate jdbc, SearchSetup setup) {
+    public LabStatusController(StringRedisTemplate redis, Es es, JdbcTemplate jdbc, SearchSetup setup, OrdersSetup ordersSetup) {
         this.redis = redis;
         this.es = es;
         this.jdbc = jdbc;
         this.setup = setup;
+        this.ordersSetup = ordersSetup;
     }
 
     @GetMapping("/status")
     public Status status() {
         String esVersion = es.version();
-        long indexed = 0;
-        if (esVersion != null && es.exists("/" + Es.ALIAS)) {
-            JsonNode count = es.call("GET", "/" + Es.ALIAS + "/_count", null);
-            indexed = count.path("count").asLong();
-        }
+        long indexed = esVersion == null ? 0 : count(Es.ALIAS);
+        long orders = esVersion == null ? 0 : count(OrdersSetup.ORDERS);
+        long audit = esVersion == null ? 0 : count(OrdersSetup.AUDIT);
         Long rows = jdbc.queryForObject("select count(*) from lab_catalog_product", Long.class);
         return new Status(redisStatus(),
                 new Service(esVersion != null, esVersion, esVersion == null ? "docker compose --profile search up -d elasticsearch" : null),
-                new Catalog(rows == null ? 0 : rows, indexed, setup.progress()));
+                new Catalog(rows == null ? 0 : rows, indexed, setup.progress()),
+                new Orders(orders, audit, ordersSetup.progress()));
+    }
+
+    /** E06-E08: index the orders (customer + products embedded) and generated audit events (background; poll /status) */
+    @PostMapping("/orders/setup")
+    public SearchSetup.Progress setupOrders() {
+        return ordersSetup.start();
+    }
+
+    private long count(String index) {
+        if (!es.exists("/" + index)) return 0;
+        JsonNode count = es.call("GET", "/" + index + "/_count", null);
+        return count.path("count").asLong();
     }
 
     /** E14 + catalogue: generate the products and bulk-index them (background; poll /status) */

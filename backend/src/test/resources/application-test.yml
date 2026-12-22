@@ -7,6 +7,9 @@ spring:
   elasticsearch:
     uris: http://localhost:1
     connection-timeout: 500ms
+  kafka:
+    admin:
+      auto-create: false
 # Readiness stays as it was for these tests: db only
 management:
   health:
@@ -17,3 +20,7 @@ management:
       group:
         readiness:
           include: readinessState,db
+# E10: no Kafka in tests: the lab listener stays off and no topic is created at startup
+lab:
+  e10:
+    listener: false

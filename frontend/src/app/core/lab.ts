@@ -27,6 +27,8 @@ export interface SetupProgress {
 export interface LabStatus {
   redis: LabService; elasticsearch: LabService;
   catalog: { rows: number; indexed: number; setup: SetupProgress };
+  /** E06-E08: lab-orders and lab-audit */
+  orders: { orders: number; audit: number; setup: SetupProgress };
 }
 
 /** a problem with a Run broken / Run fixed card */
@@ -89,6 +91,29 @@ export const ES_RUN_PROBLEMS: RunProblem[] = [
   { id: 'E14', title: 'Bulk indexing takes an hour',
     idea: '1,000 products into a fresh index. Broken: one request per document. Fixed: _bulk with refresh off during the load.',
     watch: 'Docs per second and the time for the full catalogue.' },
+];
+
+/** Elasticsearch in production: E10 and E13 build their own small index */
+export const ES_OPS_PROBLEMS: RunProblem[] = [
+  { id: 'E10', title: 'Search shows an old price',
+    idea: '200 price changes, every 10th Elasticsearch write fails. Broken: write Postgres, then Elasticsearch. Fixed: outbox row in the same transaction → Kafka → consumer with retries and versions.',
+    watch: 'Products where search and the database disagree.' },
+  { id: 'E13', title: 'The cluster slows down or turns yellow',
+    idea: '2,000 products with seller-made attribute keys, plus one typo field. Broken: dynamic mapping, 10 shards + replicas on one node. Fixed: strict mapping, one flattened field, 1 shard.',
+    watch: 'Rejected documents, fields in the mapping and index health.' },
+];
+
+/** need the orders setup (1M orders + 3,00,000 audit events indexed) */
+export const ORDER_PROBLEMS: RunProblem[] = [
+  { id: 'E06', title: 'Support can\'t search orders by customer, city or product',
+    idea: 'Two support searches over 1M orders. Broken: 4-table join + ILIKE per word. Fixed: one document per order with customer and products embedded.',
+    watch: 'Time per search and that both find the same orders.' },
+  { id: 'E07', title: 'Searching the audit trail is slow and wrong',
+    idea: '"What happened to order 42 in the last 30 days?" 60 searches. Broken: ILIKE \'%order 42%\' (also finds order 420, 4211…). Fixed: match_phrase + date range.',
+    watch: 'p95 latency and rows about another order.' },
+  { id: 'E08', title: 'A year of revenue per day is slow to chart',
+    idea: '20 dashboard views, 4 at a time. Broken: GROUP BY day over 1M orders each time. Fixed: date_histogram + sum (request cache for repeats).',
+    watch: 'p95 latency and that the numbers match SQL.' },
 ];
 
 export interface SearchProblem {

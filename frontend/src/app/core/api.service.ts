@@ -44,6 +44,10 @@ export class ApiService {
     return this.http.post<SetupProgress>(`${this.base}/problems/lab/search/setup`, null, this.silent);
   }
 
+  labSetupOrders(): Observable<SetupProgress> {
+    return this.http.post<SetupProgress>(`${this.base}/problems/lab/orders/setup`, null, this.silent);
+  }
+
   labRun(problem: string, mode: LabMode): Observable<LabRun> {
     return this.http.post<LabRun>(`${this.base}/problems/${problem.toLowerCase()}/run`, null, { ...this.silent, params: { mode } });
   }

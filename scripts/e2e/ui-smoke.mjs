@@ -302,6 +302,22 @@ if (esUp && searchCards.length) {
 } else {
   ok('lab: Elasticsearch steps shown when search is not ready', !!(await d.$('[data-test="setup"]')));
 }
+if (esUp) {
+  // Elasticsearch in production: E10 / E13 need only Elasticsearch, E06-E08 the orders setup
+  for (const id of ['E10', 'E13']) {
+    const v = await runBoth(id);
+    ok(`lab: ${id} broken shows the problem, fixed solves it`, v[0] === 'bad' && v[1] === 'ok', v.join(','));
+  }
+  if (await d.$('[data-test="orders-state"]')) {
+    for (const id of ['E07', 'E08']) {
+      const v = await runBoth(id);
+      ok(`lab: ${id} broken shows the problem, fixed solves it`, v[0] === 'bad' && v[1] === 'ok', v.join(','));
+    }
+  } else {
+    ok('lab: orders setup step shown before E06-E08', !!(await d.$('[data-test="orders-setup"]')));
+  }
+  await d.screenshot({ path: `${SHOTS}/26-desktop-lab-es-prod.png` });
+}
 
 const missing = await fetch(`${BASE}/reference/nope.md`).then(r => r.status);   // from Node: keeps the browser console clean
 ok('missing reference file -> 404 (no SPA fallback)', missing === 404, String(missing));

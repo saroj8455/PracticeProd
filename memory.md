@@ -16,9 +16,9 @@
 - Problems done: **0 / 200**
 
 ## Next step
-Branch **`redis-es-lab`** (from main, never merged): Lab page `/redis-es-lab` with 22 problems (R01–R13, E01–E05, E09, E11, E12, E14), broken vs fixed side by side,
-Elasticsearch 8.18.8 as compose profile `search`. Committed and pushed (branch `redis-es-lab`). How to test: `docs/07` → *Lab*.
-Batch 2 committed and pushed. Next, when asked: batch 3 = E06 (orders index), E07 (audit index), E08 (date histogram), E10 (outbox + Kafka sync), E13 (mappings/shards).
+Branch **`redis-es-lab`** (from main, never merged): Lab page `/redis-es-lab` with **all 27** Redis & ES problems, broken vs fixed side by side,
+Elasticsearch 8.18.8 as compose profile `search`. How to test: `docs/07` → *Lab*. Batches 1 and 2 pushed; **batch 3 (E06 E07 E08 E10 E13) built and
+verified, waiting for the user's review before commit/push.** The Redis & ES track is then complete; nothing planned after it.
 
 All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Clean starting point: tag `base-v1` (pushed).
 
@@ -54,6 +54,7 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
+- Postgres container has Docker's default 64 MB `/dev/shm`: two big parallel-hash queries at once fail with "could not resize shared memory segment". Run them one after the other (E06), or raise `shm_size`.
 - Nginx proxies `/api` with a 30 s read timeout: keep every lab run well under it (E14/E12/R06 were shrunk for that).
 - Lettuce `executePipelined` from many threads opens a dedicated connection per call (slow): use a Lua script for multi-command steps.
 - `new Random(i).nextInt(2)` for consecutive seeds gives the same value: draw from one seeded `Random` instead.
@@ -91,6 +92,9 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-22**: Lab batch 3 on `redis-es-lab`: E06 (lab-orders, 1M orders denormalised), E07 (lab_audit_event 300k + lab-audit), E08 (date_histogram),
+  E10 (outbox → Kafka `lab.e10.product-changed` → @KafkaListener, off in tests), E13 (dynamic vs strict/flattened, shards). Orders setup ~70 s (button on the page).
+  Flyway V1003. Verified: 28 backend tests, 25 unit, prod build, e2e 99/99, screenshots. Tracker: 27/27 Done (100%). Not committed yet.
 - **2026-12-22**: Lab batch 2 on `redis-es-lab`: R03 R04 R06 R09 R11 R12 R13 (pods simulated in-JVM, Redis real), E05 E09 E11 E12 E14 (own small indices for E11/E12/E14);
   Flyway V1002; SearchSetup reusable (indexDefinition(alias), bulkLoad). Verified: 24 backend tests, prod build, e2e 95/95, screenshots. Tracker: 22 Done (81%).
 - **2026-12-22**: Built branch `redis-es-lab` (user chose: lab branch + Lab page, first batch of 10). Backend `problems/r01..r10`, `e01..e04`, `lab` (status, load runner,

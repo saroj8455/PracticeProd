@@ -6,7 +6,7 @@ doesn't cope, which feature solves it, and how to reproduce it in this project.
 - **Full write-up per problem** (symptom, root cause, fix with code, verify, practice): `docs/reference/redis-es-guide.md`
 - **Progress:** `docs/reference/redis-es-tracker.csv` (same columns as the 200-problem tracker)
 - **In the UI:** sidebar → *Redis & ES tracker* (`/redis-es`, problem pages `/redis-es/R01`) and *Redis & ES guide* (`/redis-es-guide#E10`)
-- **Built (22 of 27):** all of R01–R13 and E01–E05, E09, E11, E12, E14 on branch `redis-es-lab`, testable on the **Redis & ES lab** page. See *Lab* below. Left: E06, E07, E08, E10, E13.
+- **Built (27 of 27):** all of R01–R13 and E01–E14 on branch `redis-es-lab`, testable on the **Redis & ES lab** page. See *Lab* below.
 
 - **Already in the 200-problem guide** (don't duplicate): Redis caching failures P141–P150, distributed lock P121,
   big sessions P034, slow `LIKE '%term%'` P068, hot row P160. This doc links to them where they overlap.
@@ -95,7 +95,7 @@ Practising the Postgres version first and Redis/ES second gives two "after" numb
 
 ## Lab: test them in the UI (branch `redis-es-lab`)
 
-22 problems (R01–R13, E01–E05, E09, E11, E12, E14) are built on the branch **`redis-es-lab`** as one page,
+All 27 problems (R01–R13, E01–E14) are built on the branch **`redis-es-lab`** as one page,
 **Redis & ES lab** (`/redis-es-lab`): each problem runs its broken and its fixed version on the server, on this project's
 real data, and shows both results side by side. `main` stays clean; the branch is never merged.
 
@@ -107,20 +107,24 @@ docker compose --profile search up -d --build        # core stack + Elasticsearc
 
 | Card | What you do | What you should see |
 |---|---|---|
-| R01–R13, E09, E11, E12, E14 | **Run both** | Broken column red ("Problem shows"), fixed column green ("Solved"), with the numbers |
+| R01–R13, E06–E14 | **Run both** | Broken column red ("Problem shows"), fixed column green ("Solved"), with the numbers |
 | Search catalogue | **Set up search data** (once, ~20 s) | 1,00,000 products in Postgres and in Elasticsearch |
+| Orders data (E06–E08) | **Index orders and audit events** (once, ~70 s) | 10,00,000 seeded orders in `lab-orders`, 3,00,000 generated audit events in Postgres and `lab-audit` |
 | E01 | Search "bluetooth" | Same matches; ILIKE ~200 ms vs Elasticsearch ~15 ms, ranked |
 | E02 | Click "couch", "headphnes", "mobile" | Broken finds 0, fixed finds sofas / headphones / smartphones |
 | E03 | Type "zentro wireless" quickly | Broken sends one request per key (and lags), fixed sends 1–2 |
 | E04 | Search "bluetooth" | Identical filter counts: 5 SQL queries (~950 ms) vs 1 request (~17 ms) |
 | E05 | Click "headphones" | The best seller (19,982 sold) is missing from the broken top 10 and first in the fixed one |
 
-R03, R04 and R11 simulate two pods inside the one backend JVM (each pod has its own memory); Redis is real. E11, E12 and E14 use
-small indices of their own, so the main search index is never touched. Each run uses its own keys and rows, so run as often as you like. Without Elasticsearch the Redis cards still work and
+R03, R04 and R11 simulate two pods inside the one backend JVM (each pod has its own memory); Redis is real. E10–E14 use
+small indices of their own, so the main search index is never touched. E10's fixed side is real: outbox table → relay → Kafka topic
+`lab.e10.product-changed` → `@KafkaListener` (retries, external versions); every 10th Elasticsearch write fails on purpose on both sides.
+E06–E08 need the orders data (button on the page; the 1M orders come from the base seed, so run `seed` first if you reseeded).
+The E06 broken run takes ~15 s (two 4-table joins, one after the other). Each run uses its own keys and rows, so run as often as you like. Without Elasticsearch the Redis cards still work and
 the page shows the command to start it. Endpoints for k6 or curl: `POST /api/problems/r01/run?mode=broken|fixed` (same for
 r02, r05, r07, r08, r10), `GET /api/problems/r01/stats?mode=`, `GET /api/problems/e01/search?q=&mode=` (e02, e04),
-`GET /api/problems/e03/suggest?q=&mode=`, `GET /api/problems/e05/search?q=&mode=`, `POST /api/problems/{r03,r04,r06,r09,r11,r12,r13,e09,e11,e12,e14}/run?mode=`,
-`GET /api/problems/lab/status`.
+`GET /api/problems/e03/suggest?q=&mode=`, `GET /api/problems/e05/search?q=&mode=`, `POST /api/problems/{r03,r04,r06,r09,r11,r12,r13,e06,e07,e08,e09,e10,e11,e12,e13,e14}/run?mode=`,
+`GET /api/problems/lab/status`, `POST /api/problems/lab/orders/setup`.
 
 Measured on this laptop (2026-12-22):
 
@@ -148,6 +152,11 @@ Measured on this laptop (2026-12-22):
 | E11 | 210 of 228 searches failed or empty | 0 |
 | E12 | 20 docs/s with refresh=true | ~3,600 docs/s, save still visible (wait_for) |
 | E14 | 86 docs/s (~19 min for 1,00,000) | 4,425 docs/s (~23 s) |
+| E06 | ~5–8 s per search (4-table join + ILIKE) | ~20 ms, the same 22,481 / 2,204 orders |
+| E07 | p95 1.13 s; "order 42" returns 554 rows, 549 about other orders | p95 265 ms; 5 rows, 0 wrong |
+| E08 | p95 1.78 s per chart view | p95 31 ms, same 366 days and revenue |
+| E10 | 10 of 100 products show an old price (20 writes lost) | 0; 22 retries, search up to date after ~6–7 s |
+| E13 | 1,892 of 2,001 docs rejected (1,000-field limit), yellow, typo became a field | 0 rejected, 3 fields, green, typo rejected |
 
 ## Implementation plan
 

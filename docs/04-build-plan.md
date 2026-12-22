@@ -58,7 +58,8 @@ Build the base **once**, in phases. Each phase ends with a check you can see wor
 - [x] Practice pages: `/practice` tracker, `/practice/:id`, `/guide` from `docs/reference` (e2e now 53 checks)
 - [x] Redis & Elasticsearch track: `docs/07` + `reference/redis-es-guide.md` / `redis-es-tracker.csv`, pages `/redis-es`, `/redis-es/:id`, `/redis-es-guide` (e2e now 81 checks, 25 unit tests)
 - [x] Branch `redis-es-lab`: Elasticsearch 8.18 (profile `search`), 1,00,000-product catalogue, R01 R02 R05 R07 R08 R10 E01–E04 broken vs fixed on `/redis-es-lab` (18 backend tests, e2e 89 checks)
-- [x] Lab batch 2: R03 R04 R06 R09 R11 R12 R13 E05 E09 E11 E12 E14 (24 backend tests, e2e 95 checks). Left: E06 E07 E08 E10 E13
+- [x] Lab batch 2: R03 R04 R06 R09 R11 R12 R13 E05 E09 E11 E12 E14 (24 backend tests, e2e 95 checks)
+- [x] Lab batch 3: E06 E07 E08 (orders + audit indices), E10 (outbox → Kafka), E13 (mappings/shards): all 27 done (28 backend tests, e2e 99 checks)
 ## Phase 6 · Practice loop starts
 - [ ] Tag `main` as `base-v1`
 - [ ] Start with **P001** and follow [05-problem-workflow.md](05-problem-workflow.md)

@@ -1,6 +1,10 @@
 package com.practiceprod.problems;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.practiceprod.IntegrationTest;
+import com.practiceprod.problems.e06.E06OrderSearchController;
+import com.practiceprod.problems.e07.E07AuditSearchController;
+import com.practiceprod.problems.e13.E13MappingController;
 import com.practiceprod.problems.lab.search.CatalogGenerator;
 import com.practiceprod.problems.lab.search.CatalogGenerator.CatalogProduct;
 import org.junit.jupiter.api.Test;
@@ -131,5 +135,47 @@ class RedisEsLabTests extends IntegrationTest {
         assertThat(a).isEqualTo(b);
         assertThat(a).allSatisfy(p -> assertThat((p.name() + " " + p.description()).toLowerCase())
                 .doesNotContainPattern("\\b(mobile|couch|tshirt|tee|headset|earphones|notebook|trainers|television|cellphone)\\b"));
+    }
+
+    @Test
+    void batch3NeedsElasticsearchAndSaysSo() throws Exception {
+        mvc.perform(get("/api/problems/lab/status")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders.orders").value(0))
+                .andExpect(jsonPath("$.orders.setup.state").value("idle"));
+        mvc.perform(post("/api/problems/lab/orders/setup")).andExpect(status().isServiceUnavailable());
+        for (String run : List.of("e06:fixed", "e07:broken", "e08:fixed", "e10:broken", "e13:fixed")) {
+            String[] p = run.split(":");
+            mvc.perform(post("/api/problems/" + p[0] + "/run").param("mode", p[1]))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.detail", containsString("--profile search")));
+        }
+    }
+
+    @Test
+    void e06AndE08BrokenSidesRunOnPlainSql() throws Exception {
+        mvc.perform(post("/api/problems/e06/run").param("mode", "broken")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(false))
+                .andExpect(jsonPath("$.metrics[0].label").value("“diya chennai kettle”"));
+        mvc.perform(post("/api/problems/e08/run").param("mode", "broken")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(false));
+    }
+
+    @Test
+    void e07TruthIsWholeWordsAndE06WordsCantInjectWildcards() {
+        assertThat(E07AuditSearchController.aboutOrder("Payment for order 42 captured: Rs 120.00", 42)).isTrue();
+        assertThat(E07AuditSearchController.aboutOrder("Order 42 status changed from PAID to SHIPPED", 42)).isTrue();
+        assertThat(E07AuditSearchController.aboutOrder("Refund requested for order 4211 (reason: damaged item)", 42)).isFalse();
+        assertThat(E07AuditSearchController.aboutOrder("Invoice sent for order 420", 42)).isFalse();
+        assertThat(E06OrderSearchController.words("  Diya %_ CHENNAI  ket'tle ")).containsExactly("diya", "chennai", "kettle");
+    }
+
+    @Test
+    void e13CountsEveryMapperTowardsTheFieldLimit() throws Exception {
+        var properties = new ObjectMapper().readTree("""
+                {"name": {"type": "text", "fields": {"keyword": {"type": "keyword"}}},
+                 "attributes": {"properties": {"spec_1": {"type": "text", "fields": {"keyword": {"type": "keyword"}}}}},
+                 "price": {"type": "float"}}
+                """);
+        assertThat(E13MappingController.countFields(properties)).isEqualTo(6);
     }
 }
