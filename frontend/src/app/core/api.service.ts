@@ -6,7 +6,7 @@ import { LOAD_TEST_QUERY, PromResponse } from './load-tests';
 import { SILENT_ERRORS } from './error.interceptor';
 import { ReferenceFile } from './practice';
 import { LabMode, LabRun, LabStatus, SearchRun, SetupProgress, Suggestions } from './lab';
-import { DashboardStats, OrderDetail, OrderQuery, OrderSummary, PageResponse, Ping } from './api.models';
+import { DashboardStats, OrderDetail, OrderQuery, OrderSummary, PageResponse, Ping, SystemService } from './api.models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -14,6 +14,10 @@ export class ApiService {
   private readonly base = APP_ENV.apiBaseUrl.replace(/\/$/, '');
 
   /** silent = background check: failures don't show a snackbar */
+  systemServices(): Observable<SystemService[]> {
+    return this.http.get<SystemService[]>(`${this.base}/system/services`, { context: new HttpContext().set(SILENT_ERRORS, true) });
+  }
+
   ping(silent = false): Observable<Ping> {
     return this.http.get<Ping>(`${this.base}/ping`, { context: new HttpContext().set(SILENT_ERRORS, silent) });
   }

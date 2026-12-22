@@ -48,6 +48,17 @@ export interface Ping {
   serverTime: string;
 }
 
+/** GET /api/system/services: one backing service as the backend sees it */
+export interface SystemService {
+  name: string;
+  up: boolean;
+  /** optional services (Elasticsearch) being down is not an outage */
+  optional: boolean;
+  version: string | null;
+  detail: string | null;
+  millis: number;
+}
+
 export interface OrderQuery {
   status?: OrderStatus | null;
   page: number;

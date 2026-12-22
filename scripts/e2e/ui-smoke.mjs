@@ -131,6 +131,12 @@ ok('garbage query params fall back to defaults', (await d.$$eval('tr.mat-mdc-row
 await d.goto(`${BASE}/system`, { waitUntil: 'networkidle0' });
 await d.waitForFunction(() => document.body.textContent.includes('Asia/Kolkata') && document.body.textContent.includes('Round trip'));
 ok('system page: backend UP in Asia/Kolkata', true);
+await d.waitForSelector('[data-test="service-Elasticsearch"]', { timeout: 15000 });
+const svc = await d.$$eval('[data-test^="service-"]', cs => cs.map(c => c.dataset.test.slice(8) + ':' + (c.textContent.includes('● UP') ? 'up' : 'down')));
+ok('system page: Postgres, Redis and Kafka up, Elasticsearch shown', ['PostgreSQL:up', 'Redis:up', 'Kafka:up'].every(s => svc.includes(s))
+  && svc.some(s => s.startsWith('Elasticsearch:')), svc.join(' '));
+const sysBanner = await d.$eval('[data-test="system-banner"]', e => e.textContent);
+ok('system page: banner says all systems operational', sysBanner.includes('All systems operational'), sysBanner.trim().slice(0, 60));
 const active = await d.$eval('mat-sidenav .nav-item.active', e => [getComputedStyle(e.querySelector('[matListItemTitle]')).color, getComputedStyle(e.querySelector('mat-icon')).color].join(' / '));
 ok('selected menu item is white on the dark sidebar', active === 'rgb(255, 255, 255) / rgb(165, 180, 252)', active);
 await d.setViewport({ width: 1366, height: 700 }); await sleep(300);   // short window: the menu has to scroll

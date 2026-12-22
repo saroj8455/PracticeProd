@@ -92,6 +92,8 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-22**: System page (user request, on `redis-es-lab`): new `GET /api/system/services` (Postgres, Redis, Kafka, Elasticsearch: up, version, detail, ms;
+  checks in parallel, 5 s cap each; Elasticsearch optional → amber "not running" + start command), service cards + "Degraded: X down" banner. Verified: 29 backend tests, e2e 101/101.
 - **2026-12-22**: Lab batch 3 on `redis-es-lab`: E06 (lab-orders, 1M orders denormalised), E07 (lab_audit_event 300k + lab-audit), E08 (date_histogram),
   E10 (outbox → Kafka `lab.e10.product-changed` → @KafkaListener, off in tests), E13 (dynamic vs strict/flattened, shards). Orders setup ~70 s (button on the page).
   Flyway V1003. Verified: 28 backend tests, 25 unit, prod build, e2e 99/99, screenshots. Tracker: 27/27 Done (100%). Pushed.

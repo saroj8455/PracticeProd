@@ -1,4 +1,7 @@
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.services { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.services .detail { overflow-wrap: anywhere; }
+.warn-text { color: #D97706; font-weight: 600; }
 .tools { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .banner.ok { border-color: #D1FAE5 !important; background: linear-gradient(90deg, #ECFDF5, #fff 60%) !important; }
 .banner.bad { border-color: #FEE2E2 !important; background: linear-gradient(90deg, #FEF2F2, #fff 60%) !important; }

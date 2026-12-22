@@ -138,6 +138,17 @@ class RedisEsLabTests extends IntegrationTest {
     }
 
     @Test
+    void systemServicesShowPostgresAndRedisUpAndElasticsearchAsOptional() throws Exception {
+        mvc.perform(get("/api/system/services")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("PostgreSQL")).andExpect(jsonPath("$[0].up").value(true))
+                .andExpect(jsonPath("$[1].name").value("Redis")).andExpect(jsonPath("$[1].up").value(true))
+                .andExpect(jsonPath("$[2].name").value("Kafka"))
+                .andExpect(jsonPath("$[3].name").value("Elasticsearch")).andExpect(jsonPath("$[3].up").value(false))
+                .andExpect(jsonPath("$[3].optional").value(true))
+                .andExpect(jsonPath("$[3].detail", containsString("--profile search")));
+    }
+
+    @Test
     void batch3NeedsElasticsearchAndSaysSo() throws Exception {
         mvc.perform(get("/api/problems/lab/status")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.orders.orders").value(0))
