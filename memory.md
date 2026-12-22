@@ -16,9 +16,9 @@
 - Problems done: **0 / 200**
 
 ## Next step
-Branch **`redis-es-lab`** (from main, never merged): Lab page `/redis-es-lab` with R01 R02 R05 R07 R08 R10 E01–E04, broken vs fixed side by side,
+Branch **`redis-es-lab`** (from main, never merged): Lab page `/redis-es-lab` with 22 problems (R01–R13, E01–E05, E09, E11, E12, E14), broken vs fixed side by side,
 Elasticsearch 8.18.8 as compose profile `search`. Committed and pushed (branch `redis-es-lab`). How to test: `docs/07` → *Lab*.
-Next, when asked: the next batch (R03 R04 R11 need 2 backend replicas; R06 R09 R12 R13; E05–E14).
+Batch 2 committed and pushed. Next, when asked: batch 3 = E06 (orders index), E07 (audit index), E08 (date histogram), E10 (outbox + Kafka sync), E13 (mappings/shards).
 
 All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Clean starting point: tag `base-v1` (pushed).
 
@@ -54,6 +54,9 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 | 2026-12-20 | `.gitattributes` forces LF (CRLF breaks shell scripts and mvnw in containers) |
 
 ## Gotchas
+- Nginx proxies `/api` with a 30 s read timeout: keep every lab run well under it (E14/E12/R06 were shrunk for that).
+- Lettuce `executePipelined` from many threads opens a dedicated connection per call (slow): use a Lua script for multi-command steps.
+- `new Random(i).nextInt(2)` for consecutive seeds gives the same value: draw from one seeded `Random` instead.
 - Angular 17 has no `@let` (Angular 18.1+): use `@if (x; as y)` instead.
 - Spring Data Redis `connection.execute("MEMORY", ...)` fails with "Unknown redis exception": for HyperLogLogs use `STRLEN` (an HLL is a string).
 - Never call `setFetchSize` on the shared `JdbcTemplate` bean (it changes every query): make a local `new JdbcTemplate(dataSource)`.
@@ -88,6 +91,8 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-22**: Lab batch 2 on `redis-es-lab`: R03 R04 R06 R09 R11 R12 R13 (pods simulated in-JVM, Redis real), E05 E09 E11 E12 E14 (own small indices for E11/E12/E14);
+  Flyway V1002; SearchSetup reusable (indexDefinition(alias), bulkLoad). Verified: 24 backend tests, prod build, e2e 95/95, screenshots. Tracker: 22 Done (81%).
 - **2026-12-22**: Built branch `redis-es-lab` (user chose: lab branch + Lab page, first batch of 10). Backend `problems/r01..r10`, `e01..e04`, `lab` (status, load runner,
   catalogue generator, background setup with progress, ES low-level client); Flyway `V1001__lab_redis_es.sql`; compose `elasticsearch` (profile `search`);
   Angular `features/lab` (run cards, search cards, autocomplete). Verified: 18 backend tests (Redis Testcontainer added), prod build, e2e 89/89, screenshots.

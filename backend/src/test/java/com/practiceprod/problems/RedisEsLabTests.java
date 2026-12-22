@@ -59,6 +59,52 @@ class RedisEsLabTests extends IntegrationTest {
     }
 
     @Test
+    void r03SessionsInRedisSurviveARestartAndAnotherPod() throws Exception {
+        mvc.perform(post("/api/problems/r03/run").param("mode", "broken")).andExpect(jsonPath("$.ok").value(false));
+        mvc.perform(post("/api/problems/r03/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.metrics[3].value").value("0 of 200"));
+    }
+
+    @Test
+    void r04LockRunsTheJobOncePerScheduleEvenAfterTheOwnerCrashed() throws Exception {
+        mvc.perform(post("/api/problems/r04/run").param("mode", "broken"))
+                .andExpect(jsonPath("$.metrics[2].value").value("2, 2, 2, 2, 2"));
+        mvc.perform(post("/api/problems/r04/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.metrics[2].value").value("1, 1, 1, 1, 1"));
+    }
+
+    @Test
+    void r09OtpInRedisBlocksGuessingAndExpires() throws Exception {
+        mvc.perform(post("/api/problems/r09/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.metrics[1].value").value("250 of 1000"))
+                .andExpect(jsonPath("$.metrics[3].value").value("0 of 50"));
+    }
+
+    @Test
+    void r11PubSubEvictsOnEveryPod() throws Exception {
+        mvc.perform(post("/api/problems/r11/run").param("mode", "broken")).andExpect(jsonPath("$.metrics[3].value").value("100"));
+        mvc.perform(post("/api/problems/r11/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.metrics[3].value").value("0"));
+    }
+
+    @Test
+    void r12EachEventHasItsEffectOnce() throws Exception {
+        mvc.perform(post("/api/problems/r12/run").param("mode", "broken")).andExpect(jsonPath("$.metrics[2].value").value("300"));
+        mvc.perform(post("/api/problems/r12/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.metrics[2].value").value("100"));
+    }
+
+    @Test
+    void r06CountsEveryViewWithOneRowUpdate() throws Exception {
+        mvc.perform(post("/api/problems/r06/run").param("mode", "fixed")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true));
+    }
+
+    @Test
     void unknownModeIs400() throws Exception {
         mvc.perform(post("/api/problems/r01/run").param("mode", "maybe"))
                 .andExpect(status().isBadRequest())

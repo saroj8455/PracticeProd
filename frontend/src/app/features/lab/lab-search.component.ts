@@ -58,6 +58,7 @@ export class LabSearchComponent implements OnInit {
     const r = this.results(), b = r.broken, f = r.fixed;
     if (!b || !f) return null;
     if (this.problem().id === 'E02') return mode === 'fixed' ? f.total > 0 : b.total > 0 && b.total >= f.total;
+    if (this.problem().id === 'E05') return (r[mode]?.note ?? '').includes('position 1');   // the best seller comes first
     return mode === 'fixed' ? f.millis <= b.millis : b.millis < f.millis;
   }
 }

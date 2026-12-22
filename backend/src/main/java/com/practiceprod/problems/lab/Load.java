@@ -102,6 +102,7 @@ public final class Load {
     }
 
     public static String ms(double millis) {
+        if (millis >= 60_000) return String.format(Locale.ROOT, "%.1f min", millis / 60_000);
         if (millis >= 1000) return String.format(Locale.ROOT, "%.2f s", millis / 1000);
         if (millis >= 10) return String.format(Locale.ROOT, "%.0f ms", millis);
         return String.format(Locale.ROOT, "%.1f ms", millis);

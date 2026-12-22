@@ -9,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Subscription, timer } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/error.interceptor';
-import { LabStatus, REDIS_PROBLEMS, SEARCH_PROBLEMS } from '../../core/lab';
+import { ES_RUN_PROBLEMS, LabStatus, REDIS_PROBLEMS, SEARCH_PROBLEMS } from '../../core/lab';
 import { PageHeaderComponent } from '../../shared/page-header.component';
 import { LabRunCardComponent } from './lab-run-card.component';
 import { LabSearchComponent } from './lab-search.component';
@@ -34,6 +34,7 @@ export class LabComponent {
 
   readonly redisProblems = REDIS_PROBLEMS;
   readonly searchProblems = SEARCH_PROBLEMS;
+  readonly esRunProblems = ES_RUN_PROBLEMS;
   readonly status = signal<LabStatus | null>(null);
   readonly statusError = signal<string | null>(null);
   readonly starting = signal(false);

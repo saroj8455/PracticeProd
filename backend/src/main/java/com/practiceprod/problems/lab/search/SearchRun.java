@@ -17,23 +17,28 @@ import java.util.Map;
  * @param facets  E04 only: filter name -> buckets
  */
 public record SearchRun(String problem, String mode, String engine, double millis, int queries, long total,
-                        List<Hit> hits, Map<String, List<Bucket>> facets) {
+                        List<Hit> hits, Map<String, List<Bucket>> facets, String note) {
 
-    public record Hit(long id, String name, String brand, String category, BigDecimal price) {}
+    public SearchRun(String problem, String mode, String engine, double millis, int queries, long total,
+                     List<Hit> hits, Map<String, List<Bucket>> facets) {
+        this(problem, mode, engine, millis, queries, total, hits, facets, null);
+    }
+
+    public record Hit(long id, String name, String brand, String category, BigDecimal price, int salesCount) {}
 
     public record Bucket(String key, long count) {}
 
     public static final RowMapper<Hit> HIT_ROW = (rs, n) -> new Hit(rs.getLong("id"), rs.getString("name"),
-            rs.getString("brand"), rs.getString("category"), rs.getBigDecimal("price"));
+            rs.getString("brand"), rs.getString("category"), rs.getBigDecimal("price"), rs.getInt("sales_count"));
 
-    public static final String SOURCE_FIELDS = "\"_source\":[\"id\",\"name\",\"brand\",\"category\",\"price\"]";
+    public static final String SOURCE_FIELDS = "\"_source\":[\"id\",\"name\",\"brand\",\"category\",\"price\",\"salesCount\"]";
 
     public static List<Hit> hits(JsonNode response) {
         List<Hit> hits = new ArrayList<>();
         for (JsonNode h : response.path("hits").path("hits")) {
             JsonNode s = h.path("_source");
             hits.add(new Hit(s.path("id").asLong(), s.path("name").asText(), s.path("brand").asText(),
-                    s.path("category").asText(), s.path("price").decimalValue()));
+                    s.path("category").asText(), s.path("price").decimalValue(), s.path("salesCount").asInt()));
         }
         return hits;
     }

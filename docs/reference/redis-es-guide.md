@@ -19,7 +19,7 @@ These are problems where the usual production answer is **Redis** (shared, in-me
 1. **Try the plain fix first.** A missing index, a materialised view, a local Caffeine cache or `pg_trgm` often solve it. Bring in Redis or Elasticsearch when that stops scaling, and show it with numbers. The 200-problem guide already covers Redis failures (P141–P150), the distributed lock (P121) and `LIKE` search (P068).
 2. **Redis** is already running in Docker (7.4, `allkeys-lru`, 256 MB). Spring Data Redis is on the classpath; caching is off on `main`.
 3. **Elasticsearch** runs as an optional compose profile (`search`, single node, ~1 GB) on the `redis-es-lab` branch, with a generated catalogue of 1,00,000 realistic products: the base seed's product text is random, so search quality can't be shown on it.
-4. **Try them in the browser:** R01, R02, R05, R07, R08, R10 and E01–E04 are built on the branch `redis-es-lab`, on the page **Redis & ES lab** (`/redis-es-lab`): broken and fixed side by side. How to start it: `docs/07-redis-elasticsearch-problems.md`.
+4. **Try them in the browser:** R01–R13, E01–E05, E09, E11, E12 and E14 are built on the branch `redis-es-lab`, on the page **Redis & ES lab** (`/redis-es-lab`): broken and fixed side by side. How to start it: `docs/07-redis-elasticsearch-problems.md`.
 5. **IDs:** R01–R13 (Redis) and E01–E14 (Elasticsearch). Branches as usual, from `main`: `r01-the-same-slow-reads-broken` → `r01-the-same-slow-reads-fixed` (each problem page shows its names). Progress goes in `redis-es-tracker.csv`.
 
 ## 1. Redis (R01–R13)

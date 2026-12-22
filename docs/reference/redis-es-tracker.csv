@@ -1,30 +1,30 @@
-Done,10,In progress,0,Complete,37%,,,,,
+Done,22,In progress,0,Complete,81%,,,,,
 ,,,,,,,,,,
 ID,Category,Problem,Env,Difficulty,Status,Git Branch / Repo,Before (metric),After (metric),Date Done,Notes
 R01,Redis,The same slow reads hit the database again and again,Prod,Medium,Done,redis-es-lab,p95 of 24 requests 1.04 s; 24 DB aggregate runs,6.3 ms p95 from Redis; 6 DB runs (first wave = stampede),2026-12-22,"Lab page /redis-es-lab. Cache-aside, JSON, TTL 30 s. Cold start still sends the first concurrent wave to the DB (P142)."
 R02,Redis,One client floods the API and everybody gets slow,Prod,Medium,Done,redis-es-lab,"noisy client got 300 of 450 through (3x limit, 3 pods)",exactly 100 through; normal users 50/50,2026-12-22,"Lab page /redis-es-lab. INCR + EXPIRE per client and window, shared by all pods."
-R03,Redis,Users are logged out after a deploy or on another pod,Prod,Medium,Not started,,,,,
-R04,Redis,A scheduled job runs twice when there are two pods,Prod,Medium,Not started,,,,,
+R03,Redis,Users are logged out after a deploy or on another pod,Prod,Medium,Done,redis-es-lab,"157 of 200 users logged out (pod restart, no sticky sessions)",0 logged out,2026-12-22,Lab page /redis-es-lab. Sessions as Redis hashes with a 30 min TTL (what spring-session-data-redis does); 2 pods simulated in one JVM.
+R04,Redis,A scheduled job runs twice when there are two pods,Prod,Medium,Done,redis-es-lab,"job ran 2,2,2,2,2 times (10 reports for 5 schedules)","1,1,1,1,1; crashed owner freed by the 400 ms TTL",2026-12-22,"Lab page /redis-es-lab. SET NX PX + token, Lua compare-and-delete release."
 R05,Redis,A double click or a retry creates two orders,Prod,Medium,Done,redis-es-lab,50 duplicate orders of 50 (100 rows),"0 duplicates (50 rows, 50 replays)",2026-12-22,Lab page /redis-es-lab. SET NX on the Idempotency-Key before doing the work.
-R06,Redis,A view or like counter makes every request wait,Prod,Medium,Not started,,,,,
+R06,Redis,A view or like counter makes every request wait,Prod,Medium,Done,redis-es-lab,"p95 432 ms, 1,000 updates on one row","p95 31 ms, 1 flush UPDATE, 1,000 of 1,000 kept",2026-12-22,"Lab page /redis-es-lab. INCR per view, GETDEL + one UPDATE to flush."
 R07,Redis,"""Top 10 products right now"" takes seconds",Prod,Medium,Done,redis-es-lab,p95 1.13 s (GROUP BY over 2.5M order items),p95 23 ms (ZREVRANGE 0 9),2026-12-22,Lab page /redis-es-lab. Sorted set built once in ~0.7 s; same top 10 as SQL.
 R08,Redis,A flash sale oversells: stock goes negative,Prod,Hard,Done,redis-es-lab,146 orders for 10 items (136 oversold),"10 orders, 0 oversold, p95 12 ms",2026-12-22,Lab page /redis-es-lab. Atomic Lua check-and-decrement.
-R09,Redis,OTP and reset codes pile up and expire wrongly,Prod,Easy,Not started,,,,,
+R09,Redis,OTP and reset codes pile up and expire wrongly,Prod,Easy,Done,redis-es-lab,"1,000 of 1,000 guesses checked, 50 of 50 expired codes accepted, 50 rows left","750 guesses blocked, 0 expired accepted, 0 keys left",2026-12-22,"Lab page /redis-es-lab. SET EX per code, INCR attempt counter (max 5), DEL on success."
 R10,Redis,"""Unique visitors today"" is slow and keeps growing",Prod,Medium,Done,redis-es-lab,914 ms (COUNT DISTINCT over 1M orders),"27 ms, 4.3 MB for 367 HLLs, 0.44% error",2026-12-22,Lab page /redis-es-lab. One HyperLogLog per day + PFMERGE for the total.
-R11,Redis,Pods show different data after an update,Prod,Medium,Not started,,,,,
-R12,Redis,The same event or webhook is processed twice,Prod,Medium,Not started,,,,,
-R13,Redis,"""Recently viewed"" writes slow down the main database",Prod,Easy,Not started,,,,,
+R11,Redis,Pods show different data after an update,Prod,Medium,Done,redis-es-lab,100 of 200 reads stale,0 stale; evictions reached both pods in ~2 ms,2026-12-22,Lab page /redis-es-lab. Redis pub/sub evict channel; 2 pods simulated in one JVM.
+R12,Redis,The same event or webhook is processed twice,Prod,Medium,Done,redis-es-lab,300 emails for 100 events,"100 emails, 200 repeats skipped",2026-12-22,Lab page /redis-es-lab. SET NX on the event id with a TTL.
+R13,Redis,"""Recently viewed"" writes slow down the main database",Prod,Easy,Done,redis-es-lab,"p95 61 ms, 5,000 rows per run, table only grows","p95 35 ms, 0 DB writes, max 20 per customer",2026-12-22,Lab page /redis-es-lab. LPUSH + LTRIM + EXPIRE + LRANGE in one Lua call.
 E01,Elasticsearch: search features,Product search is slow and returns results in random order,Prod,Medium,Done,redis-es-lab,"213 ms, ILIKE full scan, ordered by id","17 ms, ranked by relevance",2026-12-22,"Lab page /redis-es-lab. 100k realistic products; same 5,403 matches for ""bluetooth""."
 E02,Elasticsearch: search features,Typos and other words for the same thing find nothing,Prod,Medium,Done,redis-es-lab,"""couch"" finds 0","""couch"" finds 3,186 sofas; typos like ""headphnes"" found",2026-12-22,Lab page /redis-es-lab. synonym_graph at query time + fuzziness AUTO.
 E03,Elasticsearch: search features,Autocomplete costs 300 ms per keystroke,Prod,Medium,Done,redis-es-lab,"~65 ms per keystroke, 11 requests for ""zentro wire""","~13 ms, 1 request (250 ms debounce)",2026-12-22,Lab page /redis-es-lab. search_as_you_type + debounce/switchMap in Angular.
 E04,Elasticsearch: search features,Filters with counts make the search page slow,Prod,Medium,Done,redis-es-lab,"954 ms, 5 SQL queries per page","17 ms, 1 request with 3 aggregations",2026-12-22,Lab page /redis-es-lab. Filter counts identical in both.
-E05,Elasticsearch: search features,Best sellers are buried below weak matches,Prod,Medium,Not started,,,,,
+E05,Elasticsearch: search features,Best sellers are buried below weak matches,Prod,Medium,Done,redis-es-lab,"best seller (19,982 sold) not in the top 10; avg sales 3,151","best seller at position 1; avg sales 19,847",2026-12-22,"Lab page /redis-es-lab. function_score with field_value_factor salesCount, log1p, multiply."
 E06,Elasticsearch: search features,"Support can't search orders by customer, city or product",Prod,Hard,Not started,,,,,
 E07,Elasticsearch: search features,Searching the audit trail or logs is slow,Prod,Medium,Not started,,,,,
 E08,Elasticsearch: search features,Charts over months of data time out,Prod,Medium,Not started,,,,,
-E09,Elasticsearch: search features,Page 500 of the search results is slow or fails,Prod,Medium,Not started,,,,,
+E09,Elasticsearch: search features,Page 500 of the search results is slow or fails,Prod,Medium,Done,redis-es-lab,"page 1 51 ms, page 199 141 ms, page 201 fails (10,000 window)","every page ~15-25 ms, 201 pages walked",2026-12-22,"Lab page /redis-es-lab. search_after + point in time, _shard_doc tiebreaker."
 E10,Elasticsearch in production,Search shows an old price or a deleted product,Prod,Hard,Not started,,,,,
-E11,Elasticsearch in production,Changing a field mapping needs downtime,Prod,Medium,Not started,,,,,
-E12,Elasticsearch in production,A product saved a moment ago can't be found,Prod,Easy,Not started,,,,,
+E11,Elasticsearch in production,Changing a field mapping needs downtime,Prod,Medium,Done,redis-es-lab,210 of 228 searches failed or empty during the rebuild,0 of 125,2026-12-22,"Lab page /redis-es-lab. Build the other version, atomic _aliases switch, delete the old one (own 20k index lab-e11)."
+E12,Elasticsearch in production,A product saved a moment ago can't be found,Prod,Easy,Done,redis-es-lab,"refresh=true per write: 20 docs/s, 301 refreshes for 300 docs","bulk: ~3,600 docs/s, 0 refreshes; save visible via refresh=wait_for",2026-12-22,Lab page /redis-es-lab. Near real-time is ~1 s; wait_for only where the user needs to see the write.
 E13,Elasticsearch in production,The cluster slows down or turns red,Prod,Hard,Not started,,,,,
-E14,Elasticsearch in production,Bulk indexing 1M orders takes an hour,Prod,Medium,Not started,,,,,
+E14,Elasticsearch in production,Bulk indexing 1M orders takes an hour,Prod,Medium,Done,redis-es-lab,"86 docs/s, full catalogue ~19 min","4,425 docs/s, full catalogue ~23 s",2026-12-22,"Lab page /redis-es-lab. _bulk 2,000 per request, refresh -1 during the load."

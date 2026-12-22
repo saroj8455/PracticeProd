@@ -113,11 +113,16 @@ public class SearchSetup {
     private void createIndex() {
         progress = new Progress("running", "Creating the Elasticsearch index", 0, progress.total(), null, null);
         if (es.exists("/" + Es.INDEX)) es.call("DELETE", "/" + Es.INDEX, null);
-        es.call("PUT", "/" + Es.INDEX, indexDefinition());
+        es.call("PUT", "/" + Es.INDEX, indexDefinition(Es.ALIAS));
     }
 
-    /** E13: strict mapping (no field explosion), 1 shard, no replica on a single node */
-    String indexDefinition() {
+    /**
+     * E13: strict mapping (no field explosion), 1 shard, no replica on a single node. Refresh is off, for the bulk load:
+     * {@link #bulkLoad} switches it back on. Also used by E11/E12/E14 for their own small indices.
+     *
+     * @param alias alias to create with the index, or null for none
+     */
+    public String indexDefinition(String alias) {
         ObjectNode body = json.createObjectNode();
         ObjectNode settings = body.putObject("settings");
         settings.put("number_of_shards", 1).put("number_of_replicas", 0).put("refresh_interval", "-1");
@@ -141,28 +146,38 @@ public class SearchSetup {
         props.putObject("description").put("type", "text");
         props.putObject("price").put("type", "scaled_float").put("scaling_factor", 100);
         props.putObject("salesCount").put("type", "integer");
-        body.putObject("aliases").putObject(Es.ALIAS);
+        if (alias != null) body.putObject("aliases").putObject(alias);
         return body.toString();
     }
 
     private void index(int size) {
+        bulkLoad(Es.INDEX, size, done -> progress = new Progress("running", "Indexing into Elasticsearch (bulk)", done, size, null, null));
+    }
+
+    /** E14: the generated products into an index, 2,000 per _bulk request, then refresh back on (1 s) */
+    public void bulkLoad(String index, int size, java.util.function.LongConsumer onBatch) {
         StringBuilder ndjson = new StringBuilder();
         int[] inBatch = {0};
         CatalogGenerator.generate(size, p -> {
-            ndjson.append("{\"index\":{\"_index\":\"").append(Es.INDEX).append("\",\"_id\":\"").append(p.id()).append("\"}}\n");
-            ObjectNode doc = json.createObjectNode();
-            doc.put("id", p.id()).put("name", p.name()).put("brand", p.brand()).put("category", p.category())
-               .put("description", p.description()).put("price", p.price()).put("salesCount", p.salesCount());
-            ndjson.append(doc).append('\n');
+            ndjson.append("{\"index\":{\"_index\":\"").append(index).append("\",\"_id\":\"").append(p.id()).append("\"}}\n");
+            ndjson.append(document(p)).append('\n');
             if (++inBatch[0] == BATCH) {
                 sendBulk(ndjson);
                 inBatch[0] = 0;
-                progress = new Progress("running", "Indexing into Elasticsearch (bulk)", p.id(), size, null, null);
+                onBatch.accept(p.id());
             }
         });
         if (inBatch[0] > 0) sendBulk(ndjson);
-        es.call("PUT", "/" + Es.INDEX + "/_settings", "{\"index\":{\"refresh_interval\":\"1s\"}}");
-        es.call("POST", "/" + Es.INDEX + "/_refresh", null);
+        es.call("PUT", "/" + index + "/_settings", "{\"index\":{\"refresh_interval\":\"1s\"}}");
+        es.call("POST", "/" + index + "/_refresh", null);
+    }
+
+    /** one product as an Elasticsearch document (JSON) */
+    public String document(CatalogProduct p) {
+        ObjectNode doc = json.createObjectNode();
+        doc.put("id", p.id()).put("name", p.name()).put("brand", p.brand()).put("category", p.category())
+           .put("description", p.description()).put("price", p.price()).put("salesCount", p.salesCount());
+        return doc.toString();
     }
 
     private void sendBulk(StringBuilder ndjson) {

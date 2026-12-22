@@ -257,16 +257,18 @@ ok('200-problem tracker unchanged after visiting Redis & ES', pRows === 200, `${
 await d.goto(`${BASE}/redis-es-lab`, { waitUntil: 'networkidle0' });
 await d.waitForFunction(() => document.querySelector('[data-test="redis-state"]')?.textContent.startsWith('Up'), { timeout: 15000 });
 ok('lab: Redis shown as up', true);
-const labCards = await d.$$eval('app-lab-run-card', c => c.length);
-ok('lab: 6 Redis problem cards', labCards === 6, `${labCards} cards`);
+const labCards = await d.$$eval('app-lab-run-card .pid', c => c.map(x => x.textContent.trim()).filter(t => t.startsWith('R')).length);
+ok('lab: 13 Redis problem cards', labCards === 13, `${labCards} cards`);
 const runBoth = async id => {
-  const card = (await d.$$('app-lab-run-card'))[['R01', 'R02', 'R05', 'R07', 'R08', 'R10'].indexOf(id)];
+  const cards = await d.$$('app-lab-run-card');
+  const ids = await d.$$eval('app-lab-run-card .pid', c => c.map(x => x.textContent.trim()));
+  const card = cards[ids.indexOf(id)];
   await card.$eval('button.run-both', b => b.click());
   await d.waitForFunction(c => c.querySelectorAll('section.col.ok, section.col.bad').length === 2 && !c.querySelector('mat-progress-bar'),
     { timeout: 60000 }, card);
   return card.$$eval('section.col', cols => cols.map(c => c.classList.contains('ok') ? 'ok' : 'bad'));
 };
-for (const id of ['R02', 'R05', 'R08']) {
+for (const id of ['R02', 'R04', 'R05', 'R08', 'R11', 'R12']) {
   const v = await runBoth(id);
   ok(`lab: ${id} broken shows the problem, fixed solves it`, v[0] === 'bad' && v[1] === 'ok', v.join(','));
 }
@@ -287,6 +289,16 @@ if (esUp && searchCards.length) {
   const req = await ac.$$eval('.stats span:first-child b', b => b.map(x => +x.textContent));
   ok('lab: E03 debounced version sends far fewer requests', req[1] >= 1 && req[1] < req[0], req.join(' vs '));
   await d.screenshot({ path: `${SHOTS}/23-desktop-lab-search.png` });
+  const e05 = searchCards[3];
+  await e05.$$eval('.presets button', bs => bs.filter(b => b.textContent.trim() === 'headphones')[0].click());
+  await d.waitForFunction(c => c.querySelectorAll('section.col .note').length === 2 && !c.querySelector('mat-progress-bar'), { timeout: 30000 }, e05);
+  const notes = await e05.$$eval('section.col .note', n => n.map(x => x.textContent));
+  ok('lab: E05 best seller first only when sales are boosted', !notes[0].includes('position 1') && notes[1].includes('position 1'), notes.join(' | '));
+  for (const id of ['E09', 'E14']) {
+    const v = await runBoth(id);
+    ok(`lab: ${id} broken shows the problem, fixed solves it`, v[0] === 'bad' && v[1] === 'ok', v.join(','));
+  }
+  await d.screenshot({ path: `${SHOTS}/25-desktop-lab-es-runs.png` });
 } else {
   ok('lab: Elasticsearch steps shown when search is not ready', !!(await d.$('[data-test="setup"]')));
 }

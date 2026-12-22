@@ -54,7 +54,7 @@ public class E04FacetsController {
         Object[] args = query.isEmpty() ? new Object[0] : new Object[]{SearchRun.contains(query), SearchRun.contains(query)};
         Object[] r = new Object[5];
         double millis = Load.median(3, () -> {
-            r[0] = jdbc.query("select id, name, brand, category, price from lab_catalog_product" + where + " order by id limit 10", SearchRun.HIT_ROW, args);
+            r[0] = jdbc.query("select id, name, brand, category, price, sales_count from lab_catalog_product" + where + " order by id limit 10", SearchRun.HIT_ROW, args);
             r[1] = jdbc.queryForObject("select count(*) from lab_catalog_product" + where, Long.class, args);
             r[2] = buckets("select category, count(*) from lab_catalog_product" + where + " group by category order by 2 desc limit 10", args);
             r[3] = buckets("select brand, count(*) from lab_catalog_product" + where + " group by brand order by 2 desc limit 10", args);

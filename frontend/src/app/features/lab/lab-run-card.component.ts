@@ -9,9 +9,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { concatMap, finalize, from, tap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/error.interceptor';
-import { LabMode, LabRun, RedisProblem } from '../../core/lab';
+import { LabMode, LabRun, RunProblem } from '../../core/lab';
 
-/** One Redis problem: run the broken and/or fixed version on the server and show both results side by side. */
+/** One lab problem: run the broken and/or fixed version on the server and show both results side by side. */
 @Component({
   selector: 'app-lab-run-card',
   standalone: true,
@@ -23,7 +23,7 @@ export class LabRunCardComponent {
   private readonly api = inject(ApiService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly problem = input.required<RedisProblem>();
+  readonly problem = input.required<RunProblem>();
   readonly modes: LabMode[] = ['broken', 'fixed'];
   readonly results = signal<Partial<Record<LabMode, LabRun>>>({});
   readonly running = signal<LabMode | null>(null);

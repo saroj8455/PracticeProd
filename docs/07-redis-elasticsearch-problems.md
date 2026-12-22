@@ -6,7 +6,7 @@ doesn't cope, which feature solves it, and how to reproduce it in this project.
 - **Full write-up per problem** (symptom, root cause, fix with code, verify, practice): `docs/reference/redis-es-guide.md`
 - **Progress:** `docs/reference/redis-es-tracker.csv` (same columns as the 200-problem tracker)
 - **In the UI:** sidebar → *Redis & ES tracker* (`/redis-es`, problem pages `/redis-es/R01`) and *Redis & ES guide* (`/redis-es-guide#E10`)
-- **Built (10 of 27):** R01, R02, R05, R07, R08, R10, E01–E04 on branch `redis-es-lab`, testable on the **Redis & ES lab** page. See *Lab* below.
+- **Built (22 of 27):** all of R01–R13 and E01–E05, E09, E11, E12, E14 on branch `redis-es-lab`, testable on the **Redis & ES lab** page. See *Lab* below. Left: E06, E07, E08, E10, E13.
 
 - **Already in the 200-problem guide** (don't duplicate): Redis caching failures P141–P150, distributed lock P121,
   big sessions P034, slow `LIKE '%term%'` P068, hot row P160. This doc links to them where they overlap.
@@ -95,7 +95,7 @@ Practising the Postgres version first and Redis/ES second gives two "after" numb
 
 ## Lab: test them in the UI (branch `redis-es-lab`)
 
-The first 10 problems (R01, R02, R05, R07, R08, R10, E01–E04) are built on the branch **`redis-es-lab`** as one page,
+22 problems (R01–R13, E01–E05, E09, E11, E12, E14) are built on the branch **`redis-es-lab`** as one page,
 **Redis & ES lab** (`/redis-es-lab`): each problem runs its broken and its fixed version on the server, on this project's
 real data, and shows both results side by side. `main` stays clean; the branch is never merged.
 
@@ -107,17 +107,20 @@ docker compose --profile search up -d --build        # core stack + Elasticsearc
 
 | Card | What you do | What you should see |
 |---|---|---|
-| R01, R02, R05, R07, R08, R10 | **Run both** | Broken column red ("Problem shows"), fixed column green ("Solved"), with the numbers |
+| R01–R13, E09, E11, E12, E14 | **Run both** | Broken column red ("Problem shows"), fixed column green ("Solved"), with the numbers |
 | Search catalogue | **Set up search data** (once, ~20 s) | 1,00,000 products in Postgres and in Elasticsearch |
 | E01 | Search "bluetooth" | Same matches; ILIKE ~200 ms vs Elasticsearch ~15 ms, ranked |
 | E02 | Click "couch", "headphnes", "mobile" | Broken finds 0, fixed finds sofas / headphones / smartphones |
 | E03 | Type "zentro wireless" quickly | Broken sends one request per key (and lags), fixed sends 1–2 |
 | E04 | Search "bluetooth" | Identical filter counts: 5 SQL queries (~950 ms) vs 1 request (~17 ms) |
+| E05 | Click "headphones" | The best seller (19,982 sold) is missing from the broken top 10 and first in the fixed one |
 
-Each run uses its own keys and rows, so run as often as you like. Without Elasticsearch the Redis cards still work and
+R03, R04 and R11 simulate two pods inside the one backend JVM (each pod has its own memory); Redis is real. E11, E12 and E14 use
+small indices of their own, so the main search index is never touched. Each run uses its own keys and rows, so run as often as you like. Without Elasticsearch the Redis cards still work and
 the page shows the command to start it. Endpoints for k6 or curl: `POST /api/problems/r01/run?mode=broken|fixed` (same for
 r02, r05, r07, r08, r10), `GET /api/problems/r01/stats?mode=`, `GET /api/problems/e01/search?q=&mode=` (e02, e04),
-`GET /api/problems/e03/suggest?q=&mode=`, `GET /api/problems/lab/status`.
+`GET /api/problems/e03/suggest?q=&mode=`, `GET /api/problems/e05/search?q=&mode=`, `POST /api/problems/{r03,r04,r06,r09,r11,r12,r13,e09,e11,e12,e14}/run?mode=`,
+`GET /api/problems/lab/status`.
 
 Measured on this laptop (2026-12-22):
 
@@ -133,6 +136,18 @@ Measured on this laptop (2026-12-22):
 | E02 | "couch" → 0 results | 3,186 sofas |
 | E03 | ~65 ms × every key press | ~13 ms × 1 request |
 | E04 | 954 ms, 5 queries | 17 ms, 1 request |
+| R03 | 157 of 200 users logged out after a restart | 0 |
+| R04 | job ran 10 times for 5 schedules | 5, and after a crashed owner the TTL freed the lock |
+| R06 | p95 432 ms (1,000 updates on one row) | p95 31 ms, 1 flush |
+| R09 | all 1,000 guesses checked, 50 expired codes accepted | 750 blocked, 0 accepted, nothing left behind |
+| R11 | 100 of 200 reads stale | 0 (evictions in ~2 ms) |
+| R12 | 300 emails for 100 events | 100 |
+| R13 | p95 61 ms, +5,000 rows per run | p95 35 ms, 0 rows |
+| E05 | best seller not in the top 10 | position 1 |
+| E09 | page 199 141 ms, page 201 fails | ~15–25 ms per page, any depth |
+| E11 | 210 of 228 searches failed or empty | 0 |
+| E12 | 20 docs/s with refresh=true | ~3,600 docs/s, save still visible (wait_for) |
+| E14 | 86 docs/s (~19 min for 1,00,000) | 4,425 docs/s (~23 s) |
 
 ## Implementation plan
 

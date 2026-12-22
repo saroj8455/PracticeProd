@@ -41,12 +41,12 @@
   </mat-card-content></mat-card>
 </section>
 
-<h2 class="section">Redis <span>6 problems · Redis is part of the normal stack</span></h2>
+<h2 class="section">Redis <span>{{ redisProblems.length }} problems · Redis is part of the normal stack · pods are simulated in one JVM</span></h2>
 <section class="grid mb-4">
   @for (p of redisProblems; track p.id) { <app-lab-run-card [problem]="p" /> }
 </section>
 
-<h2 class="section">Elasticsearch <span>4 problems · 1,00,000 realistic products</span></h2>
+<h2 class="section">Elasticsearch <span>{{ searchProblems.length + 1 + esRunProblems.length }} problems · 1,00,000 realistic products</span></h2>
 @if (!searchReady()) {
   <mat-card class="pp-card mb-4"><mat-card-content class="p-3 p-md-4">
     <h3 class="pp-card-title mb-2">Two steps before the search problems</h3>
@@ -66,6 +66,8 @@
     <app-lab-search [problem]="searchProblems[1]" />
     <app-lab-autocomplete />
     <app-lab-search [problem]="searchProblems[2]" />
+    <app-lab-search [problem]="searchProblems[3]" />
+    @for (p of esRunProblems; track p.id) { <app-lab-run-card [problem]="p" /> }
   </section>
   <div class="small text-muted-pp mb-4">
     Rebuild the search data any time (same products, same numbers):

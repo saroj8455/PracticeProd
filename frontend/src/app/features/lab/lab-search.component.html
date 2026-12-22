@@ -35,6 +35,7 @@
             <span><b>{{ r.millis | number: '1.0-1' }} ms</b></span><span>{{ r.queries }} {{ r.queries === 1 ? 'query' : 'queries' }}</span>
             <span><b>{{ r.total | number }}</b> matches</span>
           </div>
+          @if (r.note) { <div class="note">{{ r.note }}</div> }
           @if (r.facets) {
             @for (group of r.facets | keyvalue: asIs; track group.key) {
               <div class="facet"><span class="facet-name">{{ group.key }}</span>
@@ -45,7 +46,7 @@
           <ol class="hits">
             @for (h of r.hits; track h.id) {
               <li><span class="name">{{ h.name }}</span>
-                <span class="meta">{{ h.category }} · {{ h.price | currency: 'INR' : 'symbol' : '1.0-0' }}</span></li>
+                <span class="meta">{{ h.category }} · {{ h.price | currency: 'INR' : 'symbol' : '1.0-0' }}@if (p.id === 'E05') { · <b>{{ h.salesCount | number }} sold</b> }</span></li>
             } @empty { <li class="none">No products found.</li> }
           </ol>
         } @else { <p class="empty">Search to compare.</p> }

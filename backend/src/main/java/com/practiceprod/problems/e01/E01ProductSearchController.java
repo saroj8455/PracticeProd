@@ -42,7 +42,7 @@ public class E01ProductSearchController {
             Object[] result = new Object[2];
             double millis = Load.median(3, () -> {
                 result[0] = jdbc.query("""
-                        select id, name, brand, category, price from lab_catalog_product
+                        select id, name, brand, category, price, sales_count from lab_catalog_product
                         where name ilike ? or description ilike ? order by id limit 10
                         """, SearchRun.HIT_ROW, like, like);
                 result[1] = jdbc.queryForObject("select count(*) from lab_catalog_product where name ilike ? or description ilike ?",
