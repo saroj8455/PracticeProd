@@ -16,7 +16,7 @@
 - Problems done: **0 / 200**
 
 ## Next step
-Redis & Elasticsearch track is documented and in the UI (`/redis-es`, guide `/redis-es-guide`); not committed yet: the user reviews first.
+Redis & Elasticsearch track is documented and in the UI (`/redis-es`, guide `/redis-es-guide`), pushed as `9c18e9a`.
 Decisions taken as defaults (listed in `docs/07`, user may change them). Next, when asked: R01 (cache) or the Elasticsearch setup step.
 
 All setup phases are done. The user practises **P001–P200 manually, one by one** (help only when asked). Clean starting point: tag `base-v1` (pushed).
