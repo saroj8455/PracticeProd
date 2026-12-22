@@ -31,6 +31,18 @@ class PracticeProdApplicationTests extends IntegrationTest {
         assertThat(tables).isEqualTo(9);
     }
 
+    /** only Postgres runs in tests: Redis and Kafka are reported down (within the 5 s cap), the endpoint still answers */
+    @Test
+    void systemServicesListsPostgresRedisAndKafka() throws Exception {
+        mvc.perform(get("/api/system/services"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].name").value("PostgreSQL"))
+                .andExpect(jsonPath("$[0].up").value(true))
+                .andExpect(jsonPath("$[1].name").value("Redis"))
+                .andExpect(jsonPath("$[2].name").value("Kafka"));
+    }
+
     @Test
     void pingReturnsUpInIst() throws Exception {
         mvc.perform(get("/api/ping"))

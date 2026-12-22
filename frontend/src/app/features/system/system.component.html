@@ -4,13 +4,14 @@
 </app-page-header>
 
 <!-- overall banner -->
-<mat-card class="pp-card mb-4 banner" [class.ok]="ping()" [class.bad]="error()">
+<mat-card class="pp-card mb-4 banner" [class.ok]="ping() && !down().length" [class.bad]="error() || down().length" data-test="system-banner">
   <mat-card-content class="d-flex align-items-center gap-3 p-4">
-    <span class="pp-icon-tile" [class.pp-tile-mint]="ping()" [class.pp-tile-rose]="error()" [class.pp-tile-indigo]="!ping() && !error()">
-      <mat-icon>{{ ping() ? 'verified' : error() ? 'error' : 'hourglass_top' }}</mat-icon>
+    <span class="pp-icon-tile" [class.pp-tile-mint]="ping() && !down().length" [class.pp-tile-rose]="error() || down().length"
+          [class.pp-tile-indigo]="!ping() && !error()">
+      <mat-icon>{{ error() || down().length ? 'error' : ping() ? 'verified' : 'hourglass_top' }}</mat-icon>
     </span>
     <div>
-      <div class="fw-semibold fs-6">{{ ping() ? 'All systems operational' : error() ? 'Backend unreachable' : 'Checking…' }}</div>
+      <div class="fw-semibold fs-6">{{ error() ? 'Backend unreachable' : down().length ? 'Degraded: ' + down().join(', ') + ' down' : ping() ? 'All systems operational' : 'Checking…' }}</div>
       <div class="small text-muted-pp">{{ ping() ? 'The API answered in ' + rtt() + ' ms through the frontend proxy.' : error() ?? 'Calling ' + env.apiBaseUrl + '/ping' }}</div>
     </div>
   </mat-card-content>
@@ -44,6 +45,41 @@
     </dl>
   </mat-card-content></mat-card>
 </div>
+
+<h2 class="pp-card-title mb-3">Services <span class="small text-muted-pp fw-normal">as the backend sees them</span></h2>
+@if (servicesError(); as message) {
+  <p class="small bad-text mb-4">Service check failed: {{ message }}</p>
+} @else {
+  <div class="services mb-4">
+    @for (s of services() ?? []; track s.name) {
+      <mat-card class="pp-card" [attr.data-test]="'service-' + s.name"><mat-card-content class="p-3">
+        <div class="d-flex align-items-center gap-3 mb-2">
+          <span class="pp-icon-tile" [class.pp-tile-mint]="s.up" [class.pp-tile-rose]="!s.up && !s.optional" [class.pp-tile-amber]="!s.up && s.optional">
+            <mat-icon>{{ icons[s.name] ?? 'dns' }}</mat-icon>
+          </span>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold tool-name">{{ s.name }}</div>
+            <div class="small">
+              @if (s.up) { <span class="ok-text">● UP</span> }
+              @else if (s.optional) { <span class="warn-text">● NOT RUNNING</span> <span class="text-muted-pp">(optional)</span> }
+              @else { <span class="bad-text">● DOWN</span> }
+              @if (s.version) { <span class="text-muted-pp"> · v{{ s.version }}</span> }
+            </div>
+          </div>
+          <span class="small text-muted-pp tabular" matTooltip="How long the backend's check took">{{ s.millis }} ms</span>
+        </div>
+        <div class="small text-muted-pp detail">{{ s.detail }}</div>
+      </mat-card-content></mat-card>
+    } @empty {
+      @for (n of ['PostgreSQL', 'Redis', 'Kafka']; track n) {
+        <mat-card class="pp-card"><mat-card-content class="p-3 d-flex align-items-center gap-3">
+          <span class="pp-icon-tile pp-tile-indigo"><mat-icon>{{ icons[n] }}</mat-icon></span>
+          <div><div class="fw-semibold tool-name">{{ n }}</div><div class="small text-muted-pp">Checking…</div></div>
+        </mat-card-content></mat-card>
+      }
+    }
+  </div>
+}
 
 @if (tools.length) {
   <h2 class="pp-card-title mb-3">Local tools</h2>

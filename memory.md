@@ -12,7 +12,7 @@
 - Git: `main` pushed to public GitHub repo **https://github.com/saroj8455/PracticeProd**
 - DB is seeded (defaults): 1M orders (skewed: customer 1 has 21,647), 2.5M order_items, 949,863 payments, 100k customers, 100,001 users (incl. admin@example.com), 50k products (1 KB description), 1,220 categories (3 levels), 500k audit_log; ~700 MB; seed takes 38 s
 - Frontend live at http://localhost:4200 (Angular 17.3 + Material 17.3 + Bootstrap 5.3 utilities), Nginx proxies `/api`. Read API: `/api/orders`, `/api/orders/{id}`, `/api/dashboard/stats`
-- Tests: backend 11 (Testcontainers), frontend 25 unit (Karma in Docker), `scripts/e2e` UI smoke 81/81 (desktop + phone)
+- Tests: backend 12 (Testcontainers), frontend 25 unit (Karma in Docker), `scripts/e2e` UI smoke 83/83 (desktop + phone)
 - Problems done: **0 / 200**
 
 ## Next step
@@ -83,6 +83,8 @@ All setup phases are done. The user practises **P001–P200 manually, one by one
 - (none)
 
 ## Session log
+- **2026-12-22**: System page ported to `main` (user request): `GET /api/system/services` (Postgres, Redis, Kafka; parallel, 5 s cap each), service cards,
+  "Degraded: X down" banner. `redis-es-lab` has the same page plus an optional Elasticsearch card. Verified: 12 backend tests, e2e 83/83.
 - **2026-12-22**: Redis & ES track end to end (user request, not committed): `docs/reference/redis-es-guide.md` (27 problems) + tracker CSV, `docs/07` finalised with decisions,
   UI pages `/redis-es`, `/redis-es/:id`, `/redis-es-guide` (track config in `core/practice.ts`, per-track store cache, sidebar + breadcrumb).
   Verified: prod build, 25/25 unit tests, 81/81 e2e (12 new), screenshots desktop + phone. Seed product/audit text is too artificial for search: ES problems need their own seed.
